@@ -12,12 +12,13 @@ public class ListaStockView {
     private final SesionBeta sesion;
     private final ListaStockRepository lista;
     private final TableView<Articulo> tabla = new TableView<>();
-    private final TextField buscar = Ui.campo("SKU o producto");
+    private final TextField buscar = Ui.campo("Buscar por nombre o SKU");
     private final TextField almacen = Ui.campo("Almacén");
     private final ComboBox<String> precio = new ComboBox<>();
     private final ComboBox<ListaStockRepository.Estado> estado=new ComboBox<>();
     private final Button mas = new Button("Mostrar más");
     private String cursor = "";
+    private final javafx.beans.property.StringProperty almacenConfirmado=new javafx.beans.property.SimpleStringProperty("");
     private java.util.UUID ajusteRapidoId=java.util.UUID.randomUUID();
     public ListaStockView(SesionBeta sesion) {
         this.sesion = sesion;
@@ -40,25 +41,45 @@ public class ListaStockView {
         var editar = Ui.boton("Editar precio", this::editar);
         editar.disableProperty().bind(tabla.getSelectionModel().selectedItemProperty().isNull());
         var vistaStock=new StockView(sesion.stock);
-        var gestion = new TitledPane("Movimientos y ajustes de stock", vistaStock.crear());
+        var gestion = new TitledPane("Más opciones e historial del producto", vistaStock.crear());
         gestion.setExpanded(false);
-        tabla.setRowFactory(t->{var fila=new TableRow<Articulo>();fila.setOnMouseClicked(e->{
-            if(e.getClickCount()==2&&!fila.isEmpty()) Ui.accion(()->{verificarAlmacen();gestion.setExpanded(true);vistaStock.seleccionar(fila.getItem().sku(),almacenAplicado);});
-        });return fila;});
-        var aumentar=Ui.boton("+ Disponibilidad",()->ajusteRapido(true));
-        var reducir=Ui.boton("− Disponibilidad",()->ajusteRapido(false));
+        var seleccionado=new Label("Selecciona un producto con un clic para gestionar su stock.");
+        tabla.getSelectionModel().selectedItemProperty().addListener((o, anterior, actual)->{
+            if(actual==null){seleccionado.setText("Selecciona un producto con un clic para gestionar su stock.");return;}
+            seleccionado.setText("Producto seleccionado: "+actual.producto()+" · "+actual.unidad());
+            if(almacen.getText().strip().equals(almacenAplicado)) vistaStock.seleccionar(actual.sku(),almacenAplicado);
+        });
+        gestion.disableProperty().bind(tabla.getSelectionModel().selectedItemProperty().isNull().or(almacen.textProperty().isNotEqualTo(almacenConfirmado)));
+        var aumentar=Ui.boton("Aumentar stock",()->ajusteRapido(true));
+        var reducir=Ui.boton("Reducir stock",()->ajusteRapido(false));
+        var minimo=Ui.boton("Alerta de mínimo",this::configurarMinimo);
+        minimo.disableProperty().bind(tabla.getSelectionModel().selectedItemProperty().isNull());
         aumentar.disableProperty().bind(tabla.getSelectionModel().selectedItemProperty().isNull());
         reducir.disableProperty().bind(tabla.getSelectionModel().selectedItemProperty().isNull());
         buscar.setOnAction(e -> Ui.accion(this::refrescar)); almacen.setOnAction(e -> Ui.accion(this::refrescar));
         mas.setOnAction(e -> Ui.accion(() -> cargar(true)));
         var filtros = new FlowPane(10, 8, buscar, new Label("Almacén"), almacen, Ui.boton("Buscar", this::refrescar), estado, precio);
         refrescar();
-        return Ui.desplazar(Ui.panel(titulo, filtros, tabla, new FlowPane(8, 8, editar, aumentar, reducir, mas), gestion));
+        return Ui.desplazar(Ui.panel(titulo, filtros, tabla, seleccionado, new FlowPane(8, 8, aumentar, reducir, minimo, editar, mas), gestion));
+    }
+    private void configurarMinimo() {
+        verificarAlmacen(); var articulo=tabla.getSelectionModel().getSelectedItem();
+        var dialogo=new TextInputDialog();dialogo.setTitle("Alerta de stock mínimo");
+        dialogo.setHeaderText(articulo.producto());dialogo.setContentText("Cantidad mínima ("+articulo.unidad()+")");
+        var valor=Ui.tema(dialogo).showAndWait();if(valor.isEmpty())return;
+        sesion.stock.configurarMinimo(articulo.sku(),almacenAplicado,Ui.numero(valor.get()));
+        Ui.informar("Alerta de mínimo guardada.");
     }
     private void ajusteRapido(boolean aumentar) {
         verificarAlmacen();
         var articulo=tabla.getSelectionModel().getSelectedItem();
-        if(articulo.disponible()==null)throw new IllegalArgumentException("Registra primero el stock inicial.");
+        if(articulo.disponible()==null){
+            if(!aumentar)throw new IllegalArgumentException("Este producto aún no tiene stock inicial.");
+            var inicial=new TextInputDialog("0");inicial.setTitle("Registrar stock inicial");inicial.setHeaderText(articulo.producto());inicial.setContentText("Cantidad inicial");
+            var valor=Ui.tema(inicial).showAndWait();if(valor.isEmpty())return;
+            sesion.stock.iniciar(ajusteRapidoId,articulo.sku(),almacenAplicado,Ui.numero(valor.get()));
+            ajusteRapidoId=java.util.UUID.randomUUID();refrescar();return;
+        }
         var dialogo=new TextInputDialog("1");dialogo.setTitle("Ajustar disponibilidad");
         dialogo.setHeaderText(articulo.producto()+" · Disponible: "+articulo.disponible().toPlainString());
         dialogo.setContentText(aumentar?"Cantidad a aumentar":"Cantidad a reducir");
@@ -90,7 +111,7 @@ public class ListaStockView {
         int cantidad = Math.min(100, resultados.size());
         tabla.getItems().addAll(resultados.subList(0, cantidad));
         if (cantidad > 0) cursor = resultados.get(cantidad - 1).sku();
-        textoAplicado = texto; almacenAplicado = ubicacion; estadoAplicado=estado.getValue(); mas.setVisible(resultados.size() > cantidad); mas.setManaged(mas.isVisible());
+        textoAplicado = texto; almacenAplicado = ubicacion; almacenConfirmado.set(ubicacion); estadoAplicado=estado.getValue(); mas.setVisible(resultados.size() > cantidad); mas.setManaged(mas.isVisible());
     }
     private void editar() {
         var articulo = tabla.getSelectionModel().getSelectedItem();

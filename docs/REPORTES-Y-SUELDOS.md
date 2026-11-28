@@ -1,8 +1,8 @@
-# Reportes diarios y mensuales y pago de sueldos
+# Reportes diarios, semanales y mensuales y pago de sueldos
 
 ## Uso del reporte
 
-En Reportes selecciona un día o mes, pulsa Guardar reporte Excel y elige un archivo nuevo `.xls`. Los archivos existentes no se sobrescriben. El documento incluye información sensible del negocio; guárdalo en una carpeta protegida. La exportación no altera operaciones ni stock y consulta la base en una instantánea coherente.
+En Reportes selecciona día, semana o mes, elige una fecha, pulsa Guardar reporte Excel y elige un archivo nuevo `.xls`. El reporte semanal comprende de lunes a sábado de la semana de la fecha seleccionada; si eliges domingo, comprende de lunes a sábado anteriores. Los archivos existentes no se sobrescriben. El documento incluye información sensible del negocio; guárdalo en una carpeta protegida. La exportación no altera operaciones ni stock y consulta la base en una instantánea coherente.
 
 Las hojas contienen información, resumen por tipo, fuente y medio, cuadres, operaciones, cobros, egresos, movimientos y saldos de Stock, y anulaciones o cambios. El fondo inicial aparece en Cuadres y no se suma como venta o ingreso. El flujo neto es cobros y otros ingresos menos egresos, separado por fuente y medio. Los pagos externos no se confunden con efectivo de caja.
 

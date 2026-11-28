@@ -23,7 +23,7 @@ public class OperacionesView {
         detalle.setEditable(false);detalle.setPrefRowCount(7);
         var cobros=new TitledPane("Registrar abono",Ui.panel(pagos,Ui.boton("Confirmar abono",()->{
             var op=seleccionada();sesion.ventas.abonar(abono,op.id(),sesion.exigirTurno(),pagos.valores(),pagos.recibido());abono=UUID.randomUUID();pagos.limpiar();actualizarSeleccion(op.id());Ui.informar("Abono guardado en el turno actual.");
-        })));cobros.setExpanded(false);
+        })));cobros.setExpanded(true);
         var despacho=new TitledPane("Entregar separación pagada",Ui.panel(new HBox(10,tipoFinal,numeroFinal),Ui.boton("Confirmar entrega",()->{
             var op=seleccionada();if(!Ui.confirmar("¿Confirmar la entrega completa? Se descontará el stock reservado una sola vez."))return;
             sesion.ventas.entregar(entrega,op.id(),numeroFinal.getText().isBlank()?null:new Documento(tipoFinal.getValue(),numeroFinal.getText(),true));entrega=UUID.randomUUID();numeroFinal.clear();actualizarSeleccion(op.id());Ui.informar("Entrega guardada.");

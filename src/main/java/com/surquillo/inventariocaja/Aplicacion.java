@@ -46,18 +46,24 @@ public class Aplicacion extends Application {
     private void principal(SesionBeta sesion,String esquema,String url,String usuario,String clave){
         var tabs=new TabPane();tabs.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         var catalogo=new CatalogoView(sesion);var caja=new CajaView(sesion);var operaciones=new OperacionesView(sesion);
-        var nueva = new Tab("Nueva operación", new VentaView(sesion).crear());
-        var historial = new Tab("Operaciones", operaciones.crear());
-        var cierre = new Tab("Cierre de caja", caja.crear(() -> tabs.getSelectionModel().select(nueva),
-                () -> tabs.getSelectionModel().select(historial)));
+        var opcionesVenta=new TabPane();opcionesVenta.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+        var venta=new Tab("Venta o separación",new VentaView(sesion).crear());
+        var abono=new Tab("Abono y operaciones",operaciones.crear());
+        opcionesVenta.getTabs().addAll(venta,abono);
+        opcionesVenta.getSelectionModel().selectedItemProperty().addListener((o,anterior,actual)->{
+            if(actual==abono)Ui.accion(operaciones::refrescar);
+        });
+        var nueva = new Tab("Ventas y abonos", opcionesVenta);
+        var cierre = new Tab("Cierre de caja", caja.crear(() -> {opcionesVenta.getSelectionModel().select(venta);tabs.getSelectionModel().select(nueva);},
+                () -> {opcionesVenta.getSelectionModel().select(abono);tabs.getSelectionModel().select(nueva);}));
         var existencias = new ListaStockView(sesion);
         var stock = new Tab("Stock", existencias.crear());
         var productos = new Tab("Catálogo", catalogo.crear());
         tabs.getTabs().addAll(cierre, stock, productos, nueva, new Tab("Compras",new CompraView(sesion).crear()),
-            new Tab("Devoluciones y cambios",new CorreccionesView(sesion).crear()), historial,
+            new Tab("Devoluciones y cambios",new CorreccionesView(sesion).crear()),
             new Tab("Reportes",new ReporteView(sesion).crear()), new Tab("Respaldos",new RespaldoView(url,usuario,clave,esquema).crear()));
         tabs.getSelectionModel().selectedItemProperty().addListener((o, anterior, actual) -> Ui.accion(() -> {
-            if (actual == historial) operaciones.refrescar();
+            if (actual == nueva && opcionesVenta.getSelectionModel().getSelectedItem()==abono) operaciones.refrescar();
             if (actual == cierre) caja.cargarTurnos();
             if (actual == stock) existencias.refrescar();
             if (actual == productos) catalogo.refrescar();

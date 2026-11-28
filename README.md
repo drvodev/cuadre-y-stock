@@ -1,5 +1,7 @@
 # Cuadre y Stock
 
+> La versión en desarrollo incluye mejoras posteriores a la beta publicada 0.1.6; el instalador 0.1.6 todavía no las incorpora.
+
 **Una aplicación de escritorio para organizar el inventario y el cuadre de caja de una tienda.**
 
 Cuadre y Stock nace de una necesidad cotidiana en Surquillo: registrar ventas, gastos e ingresos sin depender de varios cuadernos y poder encontrar una operación cuando hace falta. Reúne productos, existencias y movimientos de dinero para ayudar al encargado a revisar el día.
@@ -12,11 +14,11 @@ La aplicación está pensada inicialmente para trabajar en un equipo Windows con
 
 - **Catálogo:** registra artículos, categorías, marcas, unidades y presentaciones. Puedes asignar un SKU manual o dejar que se genere uno automático. El costo desconocido puede quedar vacío.
 - **Inventario:** consulta existencias físicas, reservadas y disponibles; registra entradas, ajustes justificados y mínimos. También puedes revisar movimientos y el stock al cierre de una fecha.
-- **Ventas y separaciones:** busca productos por nombre o SKU, registra comprobantes internos, combina medios de pago y recibe abonos. Una separación se entrega cuando está pagada y hay existencias para completar la reserva.
+- **Ventas y separaciones:** busca productos por nombre o SKU, registra comprobantes internos, combina medios de pago y recibe abonos desde el mismo apartado. El número comienza por F para factura, B para boleta y N para nota. Una separación se entrega cuando está pagada y hay existencias para completar la reserva.
 - **Compras:** registra en una misma operación el documento, los productos recibidos y el pago completo.
 - **Caja:** abre y cierra turnos, anota gastos y retiros, cuenta el efectivo y revisa por separado los medios digitales. El registro de sueldos es manual y está sujeto al efectivo esperado del turno.
 - **Devoluciones y cambios:** vincula una nota con la operación original y registra el importe acordado y el dinero que realmente entra o sale. Por ejemplo, si se reconoce S/ 90 de una venta de S/ 100, los S/ 10 no devueltos no se convierten automáticamente en ganancia.
-- **Reportes y copias:** exporta reportes diarios o mensuales en Excel `.xls` y crea respaldos manuales para recuperarlos en otra base vacía.
+- **Reportes y copias:** exporta reportes diarios, semanales (lunes a sábado) o mensuales en Excel `.xls` y crea respaldos manuales para recuperarlos en otra base vacía.
 
 Los comprobantes sirven para **control interno**: la aplicación no emite comprobantes electrónicos a SUNAT ni comprueba pagos con el banco. El registro de sueldos no calcula planillas.
 
@@ -40,6 +42,8 @@ Si vas a actualizar una base existente, crea primero una copia y comprueba su re
 La suite definitiva de la versión 0.1.6 ejecutó **127 pruebas sin fallos ni omisiones** con PostgreSQL aislado. Incluyó comprobaciones de reintentos y migración de SKU. El ejecutable final abrió hasta la pantalla de conexión; los formularios nuevos y el recorrido completo todavía requieren revisión manual.
 
 Los reportes calculan el stock al final del período elegido. El historial de estado y abonos se registra desde la migración 13; cuando no hay datos anteriores, el reporte indica **«no disponible»**.
+
+En Stock, busca por nombre o SKU y selecciona un producto con un clic para aumentar, reducir o configurar la alerta mínima. Los ajustes requieren motivo y conservan las reservas. Para un artículo sin existencias registradas, «Aumentar stock» permite registrar el stock inicial.
 
 Antes de considerar el uso real falta:
 
