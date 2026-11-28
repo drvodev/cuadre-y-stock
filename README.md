@@ -1,6 +1,6 @@
 # Cuadre y Stock
 
-> La versión en desarrollo incluye mejoras posteriores a la beta publicada 0.1.6; el instalador 0.1.6 todavía no las incorpora.
+> Versión 1.0.0 preparada para su primera prueba en el equipo del negocio. La aceptación de los recorridos y la recuperación en ese equipo siguen pendientes.
 
 **Una aplicación de escritorio para organizar el inventario y el cuadre de caja de una tienda.**
 
@@ -8,9 +8,7 @@ Cuadre y Stock nace de una necesidad cotidiana en Surquillo: registrar ventas, g
 
 La aplicación está pensada inicialmente para trabajar en un equipo Windows con PostgreSQL local. Más adelante se contempla conectar varias sedes; esa expansión todavía requiere diseño y pruebas.
 
-> **Beta 0.1.6 en revisión.** El circuito principal está disponible para probar con datos ficticios. La aceptación en el equipo del negocio y la preparación para uso real siguen pendientes.
-
-## Lo que puedes probar
+## Funciones
 
 - **Catálogo:** registra artículos, categorías, marcas, unidades y presentaciones. Puedes asignar un SKU manual o dejar que se genere uno automático. El costo desconocido puede quedar vacío.
 - **Inventario:** consulta existencias físicas, reservadas y disponibles; registra entradas, ajustes justificados y mínimos. También puedes revisar movimientos y el stock al cierre de una fecha.
@@ -22,24 +20,22 @@ La aplicación está pensada inicialmente para trabajar en un equipo Windows con
 
 Los comprobantes sirven para **control interno**: la aplicación no emite comprobantes electrónicos a SUNAT ni comprueba pagos con el banco. El registro de sueldos no calcula planillas.
 
-La beta permite registrar una venta aunque el stock figure en cero, sin generar existencias negativas. Por eso conviene contrastar el registro con la mercancía efectivamente entregada.
+La aplicación permite registrar una venta aunque el stock figure en cero, sin generar existencias negativas. Por eso conviene contrastar el registro con la mercancía efectivamente entregada.
 
 ## Cómo empezar
 
-[**Descargar la beta 0.1.6 para Windows**](https://github.com/drvodev/cuadre-y-stock/releases/tag/beta-pruebas-0.1.6)
-
-1. Descarga `Cuadre-y-Stock-Beta-Pruebas-0.1.6.zip` y extrae todo su contenido.
-2. Abre `CuadreYStockBeta.exe` y conserva junto a él las carpetas `app` y `runtime`. El paquete incluye Java.
-3. Conecta con PostgreSQL y utiliza un esquema nuevo para las pruebas. Consulta `LEEME-PRIMERO.txt` del paquete.
+1. Extrae el paquete de la versión 1.0.0 completo en una carpeta del equipo Windows.
+2. Abre `CuadreYStock.exe` y conserva junto a él las carpetas `app` y `runtime`. El paquete incluye Java.
+3. Conecta con PostgreSQL y utiliza un esquema nuevo para las pruebas. Consulta `LEEME-PRIMERO.md` del paquete.
 4. Usa productos, pagos y clientes ficticios. Si encuentras un problema, anota los pasos y el mensaje mostrado.
 
 La versión incluye una herramienta opcional para preparar PostgreSQL. La instalación interactiva en un equipo limpio y la recuperación completa con una cuenta limitada aún deben probarse. Encontrarás el procedimiento y sus límites en [preparación de PostgreSQL](docs/ISSUE-1-MEJORAS.md#preparar-postgresql-en-windows).
 
 Si vas a actualizar una base existente, crea primero una copia y comprueba su restauración en una base distinta y vacía. Las versiones anteriores no deben conectarse a un esquema actualizado. Los respaldos son manuales; las copias y los reportes contienen información del negocio y la aplicación no los cifra.
 
-## Estado de la beta
+## Estado de la versión
 
-La suite definitiva de la versión 0.1.6 ejecutó **127 pruebas sin fallos ni omisiones** con PostgreSQL aislado. Incluyó comprobaciones de reintentos y migración de SKU. El ejecutable final abrió hasta la pantalla de conexión; los formularios nuevos y el recorrido completo todavía requieren revisión manual.
+La suite de la versión 1.0.0 ejecutó **131 pruebas sin fallos ni omisiones** con PostgreSQL aislado. Incluyó respaldo y recuperación, comprobaciones de reintentos, migración de SKU y reporte semanal. El ejecutable abrió y se conectó a una base temporal; se revisaron sus pantallas principales y el prefijo de factura. Los recorridos completos todavía requieren aceptación manual en el equipo del negocio.
 
 Los reportes calculan el stock al final del período elegido. El historial de estado y abonos se registra desde la migración 13; cuando no hay datos anteriores, el reporte indica **«no disponible»**.
 
@@ -64,7 +60,7 @@ mvn test
 
 Las pruebas de integración se omiten si no se configura `STOCK_TEST_DB=true`. Utilizan una base desechable y crean y eliminan esquemas de prueba; la prueba de recuperación también necesita `STOCK_TEST_PGBIN`. Consulta [estado y operación](docs/ESTADO-Y-OPERACION.md) antes de ejecutarlas y conserva las credenciales fuera del repositorio.
 
-Después de ejecutar las pruebas, `tools/Construir-Beta.ps1` prepara el paquete mediante Maven y un JDK con `jpackage`. El empaquetador no repite las pruebas.
+Después de ejecutar las pruebas, `tools/Construir-Version.ps1` prepara el paquete mediante Maven y un JDK con `jpackage`. El empaquetador no repite las pruebas.
 
 ## Documentación
 

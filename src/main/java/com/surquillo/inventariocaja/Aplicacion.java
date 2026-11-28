@@ -11,25 +11,25 @@ import com.surquillo.inventariocaja.configuracion.PreferenciasConexion;
 import com.surquillo.inventariocaja.servicio.DatosDemostracionService;
 import javafx.concurrent.Task;
 
-/** Aplicación de pruebas; cada sesión se conecta al esquema elegido por el operador. */
+/** Aplicación de escritorio; cada sesión se conecta al esquema elegido por el operador. */
 public class Aplicacion extends Application {
     private Stage escenario;
     @Override
     public void start(Stage escenario) {
-        this.escenario=escenario;escenario.setTitle("Cuadre y Stock · Beta en desarrollo 0.1.6");
+        this.escenario=escenario;escenario.setTitle("Cuadre y Stock · 1.0.0");
         var preferencias=new PreferenciasConexion(java.util.prefs.Preferences.userNodeForPackage(Aplicacion.class));var guardado=preferencias.cargar();
         var host=Ui.campo("127.0.0.1");host.setText(guardado.servidor());var puerto=Ui.campo("5432");puerto.setText(guardado.puerto());var base=Ui.campo("postgres");base.setText(guardado.base());var usuario=Ui.campo("postgres");usuario.setText(guardado.usuario());var clave=new PasswordField();var esquema=Ui.campo("cuadre_pruebas");esquema.setText(guardado.esquema());var estado=new Label("La contraseña se usa solo en esta sesión. No la escribas en el chat.");
-        var conectar=new Button("Conectar e iniciar pruebas");
+        var conectar=new Button("Conectar");
         conectar.setOnAction(e->{
             if(!host.getText().matches("[a-zA-Z0-9.:-]+")||!puerto.getText().matches("[0-9]{1,5}")||!base.getText().matches("[a-zA-Z0-9_-]+")){Ui.informar("Revisa servidor, puerto y base de datos.");return;}
             var datos=new PreferenciasConexion.Datos(host.getText(),puerto.getText(),base.getText(),usuario.getText(),esquema.getText());
             conectar("jdbc:postgresql://"+datos.servidor()+":"+datos.puerto()+"/"+datos.base(),datos.usuario(),clave.getText(),esquema.getText(),conectar,estado,()->preferencias.guardar(datos));
         });
-        var form=new GridPane();form.setHgap(12);form.setVgap(12);form.addRow(0,new Label("Servidor"),host,new Label("Puerto"),puerto);form.addRow(1,new Label("Base de datos"),base,new Label("Usuario PostgreSQL"),usuario);form.addRow(2,new Label("Contraseña"),clave);form.addRow(3,new Label("Esquema de tus pruebas"),esquema);
+        var form=new GridPane();form.setHgap(12);form.setVgap(12);form.addRow(0,new Label("Servidor"),host,new Label("Puerto"),puerto);form.addRow(1,new Label("Base de datos"),base,new Label("Usuario PostgreSQL"),usuario);form.addRow(2,new Label("Contraseña"),clave);form.addRow(3,new Label("Esquema"),esquema);
         conectar.getStyleClass().add("primary-action");
         var titulo = new Label("Conectar a la tienda");
         titulo.getStyleClass().add("page-title");
-        var panel = Ui.panel(titulo, new Label("Beta de pruebas · Surquillo"), form, conectar, estado);
+        var panel = Ui.panel(titulo, new Label("Cuadre y Stock · versión 1.0.0"), form, conectar, estado);
         panel.getStyleClass().add("connection-card");
         panel.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         escena(new StackPane(panel));
@@ -73,8 +73,8 @@ public class Aplicacion extends Application {
 
         var ayuda = new MenuItem("Funciones pendientes");
         ayuda.setOnAction(e -> Ui.informar("Esta versión permite probar catálogo, stock, compras, ventas, separaciones, devoluciones, cambios, cierre, reportes Excel y respaldos manuales."));
-        var opciones = new MenuButton("Pruebas", null, demo, ayuda);
-        var entorno = new Label("Esquema de pruebas · " + esquema);
+        var opciones = new MenuButton("Herramientas", null, demo, ayuda);
+        var entorno = new Label("Esquema · " + esquema);
         entorno.getStyleClass().add("muted");
         var barra = BarraVentana.crear(escenario);
         barra.getChildren().addAll(2, java.util.List.of(entorno, opciones));
