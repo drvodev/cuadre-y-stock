@@ -2,6 +2,9 @@ param([string]$MavenCommand = 'mvn', [string]$MavenRepository = '', [string]$Des
 $ErrorActionPreference='Stop'
 $proyecto=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location -LiteralPath $proyecto
+if($Version -ne '0.1.6' -or ([xml](Get-Content -LiteralPath (Join-Path $proyecto 'pom.xml') -Raw)).project.version -ne '0.1.6') {
+    throw 'Este guion histórico solo empaqueta la beta 0.1.6 desde su código correspondiente. Para la versión actual usa Construir-Version.ps1.'
+}
 if([string]::IsNullOrWhiteSpace($Destino)) { $Destino=Join-Path $proyecto 'distribucion' }
 if(Test-Path -LiteralPath (Join-Path $Destino 'CuadreYStockBeta')) { throw 'Ya existe una beta en ese destino. Elige otro con -Destino para conservar la anterior.' }
 New-Item -ItemType Directory -Force -Path $Destino | Out-Null

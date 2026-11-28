@@ -24,8 +24,17 @@ public class VentaView {
     private String sugerenciaActual;
     public VentaView(SesionBeta s) { sesion=s; }
     public Parent crear() {
-        modo.getItems().setAll(Operacion.Modalidad.values());modo.setValue(Operacion.Modalidad.VENTA);documento.getItems().setAll(Documento.Tipo.values());documento.setValue(Documento.Tipo.BOLETA);prefijo.setText("B");almacen.setText("Surquillo");unidad.setText("unidad");cantidad.setText("1");
-        modo.setOnAction(e->{if(modo.getValue()==Operacion.Modalidad.SEPARACION){documento.setValue(Documento.Tipo.NOTA_VENTA);prefijo.setText("N");}else{documento.setValue(Documento.Tipo.BOLETA);prefijo.setText("B");}});
+        modo.getItems().setAll(Operacion.Modalidad.values());modo.setValue(Operacion.Modalidad.VENTA);documento.getItems().setAll(Documento.Tipo.values());documento.setValue(Documento.Tipo.BOLETA);prefijo.setText("B");numero.setText("B");almacen.setText("Surquillo");unidad.setText("unidad");cantidad.setText("1");
+        documento.valueProperty().addListener((o, anterior, actual)->{
+            if(actual==null)return;
+            prefijo.setText(actual.prefijo());
+            String valor=numero.getText();
+            if(valor==null || valor.isBlank()) numero.setText(actual.prefijo());
+            else if(anterior!=null && valor.toUpperCase(Locale.ROOT).startsWith(anterior.prefijo()))
+                numero.setText(actual.prefijo()+valor.substring(1));
+            sugerenciaActual=null;
+        });
+        modo.setOnAction(e->documento.setValue(modo.getValue()==Operacion.Modalidad.SEPARACION?Documento.Tipo.NOTA_VENTA:Documento.Tipo.BOLETA));
         items.getColumns().add(Ui.columna("SKU",ItemOperacion::sku,130));items.getColumns().add(Ui.columna("Descripción",ItemOperacion::descripcion,260));items.getColumns().add(Ui.columna("Cantidad",ItemOperacion::cantidad,90));items.getColumns().add(Ui.columna("Precio",ItemOperacion::precio,90));items.getColumns().add(Ui.columna("Importe",ItemOperacion::total,100));items.setPrefHeight(220);
         productos.setPrefWidth(480);productos.setPromptText("Selecciona un producto");
         productos.setConverter(new javafx.util.StringConverter<>() {
@@ -61,6 +70,9 @@ public class VentaView {
     private void actualizar(){total.setText("Total S/ "+items.getItems().stream().map(ItemOperacion::total).reduce(new BigDecimal("0.00"),BigDecimal::add).toPlainString());}
     private void confirmar() {
         if(items.getItems().isEmpty())throw new IllegalArgumentException("Añade al menos un ítem");
+        String numeroIngresado=numero.getText().strip().toUpperCase(Locale.ROOT);
+        if(!numeroIngresado.startsWith(documento.getValue().prefijo()) || numeroIngresado.length()<2)
+            throw new IllegalArgumentException("El número debe comenzar por "+documento.getValue().prefijo()+" y contener el resto del número.");
         UUID turno=sesion.exigirTurno();
         if(modo.getValue()==Operacion.Modalidad.SEPARACION && aceptadas==null) {
             Map<ClaveStock,BigDecimal> disponibles=new HashMap<>(); var decisiones=new HashMap<Integer,BigDecimal>();
@@ -76,5 +88,5 @@ public class VentaView {
         sesion.ventas.registrar(solicitud,operacion,turno,modo.getValue(),new Documento(documento.getValue(),numero.getText(),!numero.getText().equals(sugerenciaActual)),cliente.getText(),contacto.getText(),List.copyOf(items.getItems()),importes,recibido,aceptadas==null?Map.of():aceptadas);
         String guardado=numero.getText();var vuelto=recibido.subtract(importes.getOrDefault(MedioPago.EFECTIVO,BigDecimal.ZERO));limpiar();Ui.informar("Operación "+guardado+" guardada. Vuelto S/ "+vuelto.toPlainString()+". Puedes consultarla en Operaciones.");
     }
-    private void limpiar(){items.getItems().clear();numero.clear();cliente.clear();contacto.clear();pagos.limpiar();aceptadas=null;sugerenciaActual=null;solicitud=UUID.randomUUID();operacion=UUID.randomUUID();actualizar();}
+    private void limpiar(){items.getItems().clear();numero.setText(documento.getValue().prefijo());cliente.clear();contacto.clear();pagos.limpiar();aceptadas=null;sugerenciaActual=null;solicitud=UUID.randomUUID();operacion=UUID.randomUUID();actualizar();}
 }

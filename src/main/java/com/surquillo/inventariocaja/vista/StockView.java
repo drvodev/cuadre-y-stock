@@ -29,7 +29,7 @@ public class StockView {
     public Parent crear() {
         almacen.setText("Surquillo");
         var formulario = new GridPane(); formulario.setHgap(10); formulario.setVgap(10);
-        formulario.addRow(0,new Label("SKU"),sku,new Label("Almacén"),almacen);
+        formulario.addRow(0,new Label("Producto seleccionado en la lista"));
         formulario.addRow(1,new Label("Cantidad / nuevo stock físico"),cantidad);
         formulario.addRow(2,new Label("Stock mínimo"),minimo,Ui.boton("Guardar mínimo",()->{controlador.configurarMinimo(sku.getText(),almacen.getText(),Ui.numero(minimo.getText()));actualizar();}));
         var consultar=new Button("Consultar"); consultar.setOnAction(e->ejecutar(this::actualizar));

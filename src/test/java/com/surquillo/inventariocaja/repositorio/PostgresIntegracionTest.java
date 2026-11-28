@@ -184,6 +184,19 @@ class PostgresIntegracionTest {
         assertEquals(tamano,java.nio.file.Files.size(ruta));
         reportes.exportar(dia,dia,carpeta.resolve("segundo.xls"));
     }
+    @Test void reporteSemanalIncluyeSabadoYExcluyeDomingo(@org.junit.jupiter.api.io.TempDir java.nio.file.Path carpeta) throws Exception {
+        var caja=new CajaService(new TurnoPostgresRepository(ds),Clock.systemUTC());
+        caja.abrir(UUID.randomUUID(),UUID.randomUUID(),"Lunes",java.time.LocalDate.of(2026,11,23),"Ana",n("0"));
+        caja.abrir(UUID.randomUUID(),UUID.randomUUID(),"Sabado",java.time.LocalDate.of(2026,11,28),"Ana",n("0"));
+        caja.abrir(UUID.randomUUID(),UUID.randomUUID(),"Domingo",java.time.LocalDate.of(2026,11,29),"Ana",n("0"));
+        var ruta=carpeta.resolve("semana.xls");
+        new com.surquillo.inventariocaja.controlador.ReporteController(new ReporteService(ds)).semanal(java.time.LocalDate.of(2026,11,25),ruta);
+        try(var in=java.nio.file.Files.newInputStream(ruta);var libro=new org.apache.poi.hssf.usermodel.HSSFWorkbook(in)) {
+            var hoja=libro.getSheet("Cuadres");var cajas=new java.util.HashSet<String>();
+            for(int i=1;i<=hoja.getLastRowNum();i++)cajas.add(hoja.getRow(i).getCell(1).getStringCellValue());
+            assertEquals(java.util.Set.of("Lunes","Sabado"),cajas);
+        }
+    }
     @Test void reporteRecuperaEstadoYSaldoHistoricosSinInventarDatos(@org.junit.jupiter.api.io.TempDir java.nio.file.Path carpeta) throws Exception {
         var febrero=Clock.fixed(java.time.Instant.parse("2026-02-01T17:00:00Z"),java.time.ZoneOffset.UTC);
         var marzo=Clock.fixed(java.time.Instant.parse("2026-03-01T17:00:00Z"),java.time.ZoneOffset.UTC);
