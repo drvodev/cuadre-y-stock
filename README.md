@@ -1,64 +1,66 @@
 # Cuadre y Stock
 
-> **Beta 0.1.6:** incluye mejoras del issue 1. El instalador opcional de PostgreSQL requiere prueba en una instalación limpia y las imágenes de catálogo continúan pendientes. Ver [alcance y estado de las mejoras](docs/ISSUE-1-MEJORAS.md).
+**Una aplicación de escritorio para organizar el inventario y el cuadre de caja de una tienda.**
 
-**Inventario y caja para llevar el control diario de una tienda desde una sola aplicación.** Registra productos, compras y ventas; consulta lo disponible y cierra el turno con el efectivo y los medios de pago separados.
+Cuadre y Stock nace de una necesidad cotidiana en Surquillo: registrar ventas, gastos e ingresos sin depender de varios cuadernos y poder encontrar una operación cuando hace falta. Reúne productos, existencias y movimientos de dinero para ayudar al encargado a revisar el día.
 
-El proyecto nace de una necesidad real en Surquillo: encontrar las operaciones sin depender de varios cuadernos y reducir el trabajo manual del cuadre. Está desarrollado para Windows con Java, JavaFX y PostgreSQL.
+La aplicación está pensada inicialmente para trabajar en un equipo Windows con PostgreSQL local. Más adelante se contempla conectar varias sedes; esa expansión todavía requiere diseño y pruebas.
 
-> **Estado: beta 0.1.6 en revisión.** El circuito principal está implementado y disponible para pruebas con datos ficticios. Aún falta la aceptación en el equipo del negocio y preparar la instalación definitiva antes de usar información real.
+> **Beta 0.1.6 en revisión.** El circuito principal está disponible para probar con datos ficticios. La aceptación en el equipo del negocio y la preparación para uso real siguen pendientes.
 
-## ¿Qué puedes hacer?
+## Lo que puedes probar
 
-- **Catálogo:** crear y buscar artículos por SKU, organizar categorías, marcas, unidades y presentaciones, y registrar costo y precio sugerido.
-- **Stock:** consultar existencias físicas, reservadas y disponibles; registrar entradas y ajustes, revisar movimientos y detectar mínimos o productos agotados. La venta puede registrarse aunque el stock figure en cero, sin dejar cantidades negativas.
-- **Ventas y separaciones:** registrar boletas, facturas y notas de uso interno; combinar medios de pago, recibir abonos y entregar una separación cuando esté pagada y haya existencias disponibles.
-- **Compras:** registrar juntos el documento, la mercancía recibida y el pago, para evitar anotar la misma entrada o salida de dinero dos veces.
-- **Caja:** abrir y cerrar turnos, registrar gastos y retiros, contar efectivo y revisar los medios digitales por separado. Los sueldos pagados en efectivo se registran si el saldo esperado del turno es suficiente.
-- **Devoluciones y cambios:** vincular una nota a la operación original, registrar la cantidad y el importe acordado y reflejar únicamente el dinero que entra o sale.
-- **Reportes y respaldos:** exportar reportes diarios o mensuales en Excel `.xls` y crear copias manuales para recuperarlas en otra base vacía.
+- **Catálogo:** registra artículos, categorías, marcas, unidades y presentaciones. Puedes asignar un SKU manual o dejar que se genere uno automático. El costo desconocido puede quedar vacío.
+- **Inventario:** consulta existencias físicas, reservadas y disponibles; registra entradas, ajustes justificados y mínimos. También puedes revisar movimientos y el stock al cierre de una fecha.
+- **Ventas y separaciones:** busca productos por nombre o SKU, registra comprobantes internos, combina medios de pago y recibe abonos. Una separación se entrega cuando está pagada y hay existencias para completar la reserva.
+- **Compras:** registra en una misma operación el documento, los productos recibidos y el pago completo.
+- **Caja:** abre y cierra turnos, anota gastos y retiros, cuenta el efectivo y revisa por separado los medios digitales. El registro de sueldos es manual y está sujeto al efectivo esperado del turno.
+- **Devoluciones y cambios:** vincula una nota con la operación original y registra el importe acordado y el dinero que realmente entra o sale. Por ejemplo, si se reconoce S/ 90 de una venta de S/ 100, los S/ 10 no devueltos no se convierten automáticamente en ganancia.
+- **Reportes y copias:** exporta reportes diarios o mensuales en Excel `.xls` y crea respaldos manuales para recuperarlos en otra base vacía.
 
-Los comprobantes registrados son para **control interno**; la aplicación no emite comprobantes electrónicos a SUNAT. El pago de sueldos es un registro manual, no un cálculo de planilla.
+Los comprobantes sirven para **control interno**: la aplicación no emite comprobantes electrónicos a SUNAT ni comprueba pagos con el banco. El registro de sueldos no calcula planillas.
 
-## Prueba la beta
+La beta permite registrar una venta aunque el stock figure en cero, sin generar existencias negativas. Por eso conviene contrastar el registro con la mercancía efectivamente entregada.
 
-[**Descargar Cuadre y Stock 0.1.6 para Windows**](https://github.com/drvodev/cuadre-y-stock/releases/tag/beta-pruebas-0.1.6)
+## Cómo empezar
 
-1. Descarga `Cuadre-y-Stock-Beta-Pruebas-0.1.6.zip` y extrae **todo** su contenido.
-2. Abre `CuadreYStockBeta.exe` conservando las carpetas `app` y `runtime` junto al ejecutable. Java está incluido.
-3. Conecta con PostgreSQL instalado en el equipo y usa un esquema nuevo para la prueba. Lee el archivo `LEEME-PRIMERO.txt` incluido.
-4. Prueba el recorrido con productos, pagos y clientes ficticios. Guarda las incidencias con los pasos que las producen.
+[**Descargar la beta 0.1.6 para Windows**](https://github.com/drvodev/cuadre-y-stock/releases/tag/beta-pruebas-0.1.6)
 
-La aplicación se está preparando para un equipo local. Se debe comprobar la beta en el Windows del negocio, incluidos sus permisos, pantallas y proceso de recuperación. Antes de actualizar una base que ya contenga datos, crea una copia y comprueba su restauración.
+1. Descarga `Cuadre-y-Stock-Beta-Pruebas-0.1.6.zip` y extrae todo su contenido.
+2. Abre `CuadreYStockBeta.exe` y conserva junto a él las carpetas `app` y `runtime`. El paquete incluye Java.
+3. Conecta con PostgreSQL y utiliza un esquema nuevo para las pruebas. Consulta `LEEME-PRIMERO.txt` del paquete.
+4. Usa productos, pagos y clientes ficticios. Si encuentras un problema, anota los pasos y el mensaje mostrado.
 
-## Calidad y límites conocidos
+La versión incluye una herramienta opcional para preparar PostgreSQL. La instalación interactiva en un equipo limpio y la recuperación completa con una cuenta limitada aún deben probarse. Encontrarás el procedimiento y sus límites en [preparación de PostgreSQL](docs/ISSUE-1-MEJORAS.md#preparar-postgresql-en-windows).
 
-La suite del **19 de noviembre de 2026** ejecutó **117 pruebas sin fallos ni omisiones**, con PostgreSQL 17 aislado. Cubrió reglas de caja y stock, operaciones, compras, correcciones, reportes, concurrencia y respaldo/recuperación. El ejecutable 0.1.5 abrió hasta la pantalla de conexión; las pantallas nuevas y el recorrido completo todavía requieren aceptación manual en el equipo de trabajo.
+Si vas a actualizar una base existente, crea primero una copia y comprueba su restauración en una base distinta y vacía. Las versiones anteriores no deben conectarse a un esquema actualizado. Los respaldos son manuales; las copias y los reportes contienen información del negocio y la aplicación no los cifra.
 
-Para la versión 0.1.6, la suite definitiva ejecutó 127 pruebas sin fallos ni omisiones con PostgreSQL aislado. El agente de pruebas verificó además de forma independiente los reintentos y la migración de SKU. El ejecutable final 0.1.6 abrió hasta la pantalla de conexión; se requiere revisión de los formularios nuevos.
+## Estado de la beta
 
-Los reportes calculan el stock al final del período elegido. El historial de estado y abonos se registra desde la migración 13; para fechas anteriores sin ese historial el reporte indica **«no disponible»**. Las copias y los reportes contienen datos del negocio y la aplicación no los cifra.
+La suite definitiva de la versión 0.1.6 ejecutó **127 pruebas sin fallos ni omisiones** con PostgreSQL aislado. Incluyó comprobaciones de reintentos y migración de SKU. El ejecutable final abrió hasta la pantalla de conexión; los formularios nuevos y el recorrido completo todavía requieren revisión manual.
 
-## ¿Qué queda?
+Los reportes calculan el stock al final del período elegido. El historial de estado y abonos se registra desde la migración 13; cuando no hay datos anteriores, el reporte indica **«no disponible»**.
 
-1. **Validar la beta en el negocio:** recorrer catálogo, stock, ventas, separaciones, compras, caja, sueldos, devoluciones, reportes y reinicio con datos ficticios. Revisar diseño y facilidad de uso con el encargado.
-2. **Preparar el uso real:** comprobar Windows y PostgreSQL del equipo, configurar una cuenta con permisos adecuados y ensayar copia, restauración y actualización en ese entorno. Una cuenta limitada ya se probó en laboratorio; falta verificar la recuperación completa con ella.
-3. **Cerrar las mejoras funcionales pendientes:** definir y desarrollar el manejo de gastos con documento y la consulta comercial general paginada; decidir cómo corregir compras confirmadas sin perder su historial.
-4. **Revisar capacidad y evolución:** medir el comportamiento con el volumen real de artículos y operaciones. El acceso entre sedes, usuarios y conexión segura en red queda para una etapa posterior.
+Antes de considerar el uso real falta:
 
-El seguimiento detallado está en [plan actual](docs/PLAN-ACTUAL.md) y [condiciones de aceptación](docs/BETA-ACEPTACION.md).
+- Probar los recorridos y la recuperación en el equipo Windows del negocio, con su configuración y permisos.
+- Completar la aceptación de pantallas, reportes y operaciones con el encargado.
+- Definir gastos con documento, consulta comercial general paginada y cómo corregir compras confirmadas sin perder el historial.
+- Medir el comportamiento con el volumen real y preparar, en una etapa posterior, usuarios, sedes y conexiones seguras.
 
-## Para desarrollo
+Las imágenes de artículos siguen pendientes. El detalle de las mejoras está en [beta 0.1.6](docs/BETA-0.1.6.md) y [mejoras del issue 1](docs/ISSUE-1-MEJORAS.md); el seguimiento completo está en el [plan actual](docs/PLAN-ACTUAL.md) y las [condiciones de aceptación](docs/BETA-ACEPTACION.md).
 
-El proyecto usa **Java 21 o superior, JavaFX, Maven y PostgreSQL**. Abre la carpeta o `pom.xml` en IntelliJ IDEA y carga el proyecto Maven.
+## Desarrollo
+
+El proyecto utiliza **Java 21 o superior, JavaFX, Maven y PostgreSQL**. Abre la carpeta o el archivo `pom.xml` como proyecto Maven. Apache POI se utiliza para los reportes `.xls`.
 
 ```bash
 mvn test
 ```
 
-Las pruebas de integración se omiten si no se configura `STOCK_TEST_DB=true`; usan una base desechable y crean y eliminan esquemas de prueba. La prueba de recuperación también necesita `STOCK_TEST_PGBIN`. Consulta [estado y operación](docs/ESTADO-Y-OPERACION.md) antes de ejecutarlas y conserva las credenciales fuera del repositorio.
+Las pruebas de integración se omiten si no se configura `STOCK_TEST_DB=true`. Utilizan una base desechable y crean y eliminan esquemas de prueba; la prueba de recuperación también necesita `STOCK_TEST_PGBIN`. Consulta [estado y operación](docs/ESTADO-Y-OPERACION.md) antes de ejecutarlas y conserva las credenciales fuera del repositorio.
 
-Para empaquetar después de ejecutar las pruebas, usa `tools/Construir-Beta.ps1` con Maven y un JDK que incluya `jpackage`. El empaquetador no repite las pruebas.
+Después de ejecutar las pruebas, `tools/Construir-Beta.ps1` prepara el paquete mediante Maven y un JDK con `jpackage`. El empaquetador no repite las pruebas.
 
 ## Documentación
 
@@ -67,4 +69,4 @@ Para empaquetar después de ejecutar las pruebas, usa `tools/Construir-Beta.ps1`
 - [Copias manuales y recuperación](docs/RESPALDOS.md)
 - [Catálogo](docs/CATALOGO.md) · [Stock](docs/STOCK-CONSULTAS.md) · [Compras](docs/COMPRAS.md) · [Devoluciones y cambios](docs/DEVOLUCIONES-Y-CAMBIOS.md)
 - [Clases y responsabilidades](docs/CLASES.md) · [Pruebas y seguridad](README-PRUEBAS-SEGURIDAD.md)
-- [Guía de usuario 0.1.4](docs/GUIA-USUARIO-014.md): útil para el circuito anterior; los reportes y sueldos de 0.1.5 se explican en su documento específico.
+- [Guía de usuario 0.1.4](docs/GUIA-USUARIO-014.md): describe el circuito anterior; los reportes, sueldos y mejoras posteriores se detallan en los documentos específicos.
