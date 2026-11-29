@@ -16,6 +16,44 @@ public final class ReporteService {
     private final DataSource ds;
     public ReporteService(DataSource ds) { this.ds=Objects.requireNonNull(ds); }
 
+    /** Archivo de consulta, no un respaldo restaurable. Se exportan todos los almacenes y artículos. */
+    public void exportarCatalogoStock(Path destino) throws Exception {
+        Objects.requireNonNull(destino);
+        if(!destino.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".xls"))
+            throw new IllegalArgumentException("El archivo debe terminar en .xls.");
+        Path archivo=destino.toAbsolutePath();
+        if(Files.exists(archivo))throw new IllegalArgumentException("El archivo ya existe; elige otro nombre.");
+        Path temporal=Files.createTempFile(archivo.getParent(),".inventario-",".tmp");
+        try {
+            try(Connection c=ds.getConnection(); HSSFWorkbook libro=new HSSFWorkbook()) {
+                c.setReadOnly(true);c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);c.setAutoCommit(false);
+                var notas=libro.createSheet("Información");
+                texto(notas,0,"Uso","Consulta de catálogo y stock actuales. No sirve para restaurar; usa Respaldos.");
+                texto(notas,1,"Privacidad","Contiene información del negocio. Guarda el archivo en un lugar protegido.");
+                notas.setColumnWidth(0,24*256);notas.setColumnWidth(1,100*256);
+                consulta(c,libro,"Catálogo","""
+                    SELECT sku AS "SKU",descripcion AS "Producto",categoria AS "Categoría",marca AS "Marca",
+                    presentacion AS "Presentación",tipo AS "Tipo",unidad AS "Unidad",permite_fraccion AS "Fraccionable",
+                    origen AS "Origen",contenido AS "Contenido",unidad_contenido AS "Unidad contenido",
+                    precio_venta AS "Precio",costo AS "Costo",activo AS "Activo",atributos::text AS "Atributos"
+                    FROM catalogo_variante ORDER BY sku
+                    """);
+                consulta(c,libro,"Stock","""
+                    SELECT s.sku AS "SKU",s.almacen AS "Almacén",s.fisico AS "Físico",s.reservado AS "Reservado",
+                    s.fisico-s.reservado AS "Disponible",m.cantidad AS "Mínimo"
+                    FROM stock_saldo s LEFT JOIN stock_minimo m ON m.sku=s.sku AND m.almacen=s.almacen
+                    ORDER BY s.sku,s.almacen
+                    """);
+                consulta(c,libro,"Listas","""
+                    SELECT lista AS "Lista",nombre AS "Nombre",activo AS "Activo" FROM catalogo_opcion ORDER BY lista,nombre
+                    """);
+                c.commit();
+                try(OutputStream out=Files.newOutputStream(temporal,StandardOpenOption.TRUNCATE_EXISTING)){libro.write(out);}
+            }
+            Files.move(temporal,archivo);
+        } finally {Files.deleteIfExists(temporal);}
+    }
+
     public void exportar(LocalDate inicio,LocalDate fin,Path destino) throws Exception {
         Objects.requireNonNull(inicio); Objects.requireNonNull(fin); Objects.requireNonNull(destino);
         if(fin.isBefore(inicio) || inicio.getYear()<1900 || fin.getYear()>9998)
