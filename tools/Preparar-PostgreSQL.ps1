@@ -16,6 +16,10 @@ if ($Modo -eq 'Remoto') {
 }
 if ($Base -cnotmatch '^[a-z][a-z0-9_]{0,62}$') { throw 'El nombre de base debe usar minúsculas, números y guion bajo.' }
 if ([string]::IsNullOrWhiteSpace($Usuario)) { throw 'Indica un usuario PostgreSQL.' }
+if (-not $Instalador) {
+    $incluido=Join-Path $PSScriptRoot 'instalador-postgresql.exe'
+    if (Test-Path -LiteralPath $incluido -PathType Leaf) { $Instalador=$incluido }
+}
 
 function Buscar-Binario {
     if ($Binario) {

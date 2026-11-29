@@ -1,7 +1,13 @@
-param([string]$MavenCommand = 'mvn', [string]$MavenRepository = '', [string]$Destino = '', [switch]$SinConexion)
+param([string]$MavenCommand = 'mvn', [string]$MavenRepository = '', [string]$Destino = '', [string]$InstaladorPostgres = '', [switch]$SinConexion)
 $ErrorActionPreference='Stop'
 $proyecto=(Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 Set-Location -LiteralPath $proyecto
+if($InstaladorPostgres) {
+    $instaladorResuelto=(Resolve-Path -LiteralPath $InstaladorPostgres -ErrorAction Stop).Path
+    if([System.IO.Path]::GetExtension($instaladorResuelto) -ine '.exe') { throw 'El instalador PostgreSQL debe ser un archivo .exe.' }
+    $firma=Get-AuthenticodeSignature -LiteralPath $instaladorResuelto
+    if($firma.Status -ne 'Valid' -or $firma.SignerCertificate.Subject -notmatch '(?i)EnterpriseDB') { throw 'El instalador PostgreSQL debe tener una firma válida de EnterpriseDB.' }
+}
 if([string]::IsNullOrWhiteSpace($Destino)) { $Destino=Join-Path $proyecto 'distribucion' }
 if(Test-Path -LiteralPath (Join-Path $Destino 'CuadreYStock')) { throw 'Ya existe una aplicación en ese destino. Elige otro para conservarla.' }
 New-Item -ItemType Directory -Force -Path $Destino | Out-Null
@@ -19,5 +25,10 @@ $jpackage=if($env:JAVA_HOME -and (Test-Path (Join-Path $env:JAVA_HOME 'bin\jpack
 & $jpackage --type app-image --input $preparacion --dest $Destino --name CuadreYStock --app-version $version --main-jar $jar --main-class com.surquillo.inventariocaja.Lanzador --vendor Drvo --description 'Cuadre y Stock 1.0.0' --java-options '--enable-native-access=ALL-UNNAMED' --add-modules java.sql,java.naming,java.desktop,java.logging,jdk.unsupported,java.xml,java.net.http,java.management,jdk.crypto.ec
 if($LASTEXITCODE -ne 0) { throw 'No se pudo crear el paquete.' }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Preparar-PostgreSQL.ps1') -Destination (Join-Path $Destino 'CuadreYStock\Preparar-PostgreSQL.ps1')
+if($InstaladorPostgres) {
+    $copia=Join-Path $Destino 'CuadreYStock\instalador-postgresql.exe'
+    Copy-Item -LiteralPath $instaladorResuelto -Destination $copia
+    if((Get-FileHash -LiteralPath $instaladorResuelto -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $copia -Algorithm SHA256).Hash) { throw 'La copia del instalador PostgreSQL no coincide con el original.' }
+}
 Copy-Item -LiteralPath (Join-Path $proyecto 'docs\INSTALACION-1.0.md') -Destination (Join-Path $Destino 'CuadreYStock\LEEME-PRIMERO.md')
 Write-Output "Aplicación generada: $(Join-Path $Destino 'CuadreYStock\CuadreYStock.exe')"

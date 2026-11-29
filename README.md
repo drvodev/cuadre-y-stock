@@ -17,6 +17,7 @@ La aplicación está pensada inicialmente para trabajar en un equipo Windows con
 - **Caja:** abre y cierra turnos, anota gastos y retiros, cuenta el efectivo y revisa por separado los medios digitales. El registro de sueldos es manual y está sujeto al efectivo esperado del turno.
 - **Devoluciones y cambios:** vincula una nota con la operación original y registra el importe acordado y el dinero que realmente entra o sale. Por ejemplo, si se reconoce S/ 90 de una venta de S/ 100, los S/ 10 no devueltos no se convierten automáticamente en ganancia.
 - **Reportes y copias:** exporta reportes diarios, semanales (lunes a sábado) o mensuales en Excel `.xls` y crea respaldos manuales para recuperarlos en otra base vacía.
+- **Consulta de inventario:** desde Reportes exporta el catálogo, los saldos de todos los almacenes y las listas a Excel. Es un archivo de consulta; para recuperar datos usa la copia de Respaldos.
 
 Los comprobantes sirven para **control interno**: la aplicación no emite comprobantes electrónicos a SUNAT ni comprueba pagos con el banco. El registro de sueldos no calcula planillas.
 
@@ -61,6 +62,8 @@ mvn test
 Las pruebas de integración se omiten si no se configura `STOCK_TEST_DB=true`. Utilizan una base desechable y crean y eliminan esquemas de prueba; la prueba de recuperación también necesita `STOCK_TEST_PGBIN`. Consulta [estado y operación](docs/ESTADO-Y-OPERACION.md) antes de ejecutarlas y conserva las credenciales fuera del repositorio.
 
 Después de ejecutar las pruebas, `tools/Construir-Version.ps1` prepara el paquete mediante Maven y un JDK con `jpackage`. El empaquetador no repite las pruebas.
+
+El empaquetador también admite `-InstaladorPostgres` para incluir un instalador de EnterpriseDB con firma válida. La preparación detecta este archivo, pero la instalación completa en Windows limpio y la conservación de datos durante una actualización aún no están verificadas; esta opción por sí sola no satisface el asistente completo solicitado.
 
 ## Documentación
 

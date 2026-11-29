@@ -26,7 +26,9 @@ En el repositorio el archivo está en `tools/`. El instalador es opcional y solo
 
 ## Pendiente
 
-- Prueba manual del instalador gráfico de PostgreSQL en una instalación limpia y de la recuperación con permisos limitados. El instalador debe ser descargado por el usuario desde la página oficial de PostgreSQL; la aplicación no incorpora ni descarga un binario de instalación. En un servidor PostgreSQL aislado se verificaron la creación de una base nueva y la conservación de datos al repetir el asistente; el modo remoto se verificó sin cambios locales.
+- Exportación de consulta: Reportes permite guardar catálogo, saldos de todos los almacenes y listas en un Excel `.xls`. Preserva los SKU como texto y no sobrescribe archivos. No es un archivo restaurable; el respaldo completo existente requiere `pg_dump` y se recupera en otra base vacía. Falta la copia previa automática a migraciones y la validación integral de formato y versión de las copias.
+- Distribución: el empaquetador admite incorporar un instalador PostgreSQL firmado mediante `-InstaladorPostgres`. El asistente de preparación detecta el archivo incluido. Falta completar el asistente de servicio, usuario limitado y base, y comprobar instalación limpia y actualización sin pérdida de datos. El paquete 1.0.0 publicado no incluye PostgreSQL.
+- Prueba manual del instalador gráfico de PostgreSQL en una instalación limpia y de la recuperación con permisos limitados. En la versión 1.0.0 publicada, el instalador debe obtenerse por separado. En un servidor PostgreSQL aislado se verificaron la creación de una base nueva y la conservación de datos al repetir el asistente; el modo remoto se verificó sin cambios locales.
 - Imágenes de artículos, señaladas como prioridad baja en el issue.
 - Revisión manual de las pantallas y aceptación en el equipo de trabajo. Las pruebas automatizadas no sustituyen esa revisión.
 

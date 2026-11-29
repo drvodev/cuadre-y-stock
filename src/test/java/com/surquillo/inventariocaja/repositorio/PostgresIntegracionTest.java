@@ -184,6 +184,25 @@ class PostgresIntegracionTest {
         assertEquals(tamano,java.nio.file.Files.size(ruta));
         reportes.exportar(dia,dia,carpeta.resolve("segundo.xls"));
     }
+    @Test void exportacionDeInventarioIncluyeCatalogoSaldosYListasSinSobrescribir(@org.junit.jupiter.api.io.TempDir java.nio.file.Path carpeta) throws Exception {
+        var catalogo=new CatalogoService(new ProductoPostgresRepository(ds));
+        catalogo.crear(new Variante("001","Artículo ficticio","Pisos","Marca","Caja","","caja",false,
+                Variante.Origen.COMPRADO,null,"",n("20"),n("10"),true,0));
+        var producto=new ClaveStock("001","Surquillo");
+        inventario.iniciar(UUID.randomUUID(),producto,false,n("8"),"");
+        inventario.configurarMinimo(producto,n("2"));
+        var ruta=carpeta.resolve("inventario.xls");var servicio=new ReporteService(ds);servicio.exportarCatalogoStock(ruta);
+        try(var in=java.nio.file.Files.newInputStream(ruta);var libro=new org.apache.poi.hssf.usermodel.HSSFWorkbook(in)) {
+            var articulo=libro.getSheet("Catálogo").getRow(1);
+            assertEquals("001",articulo.getCell(0).getStringCellValue());assertEquals("Artículo ficticio",articulo.getCell(1).getStringCellValue());
+            assertEquals(20,articulo.getCell(11).getNumericCellValue());
+            var saldo=libro.getSheet("Stock").getRow(1);
+            assertEquals("Surquillo",saldo.getCell(1).getStringCellValue());assertEquals(8,saldo.getCell(2).getNumericCellValue());assertEquals(2,saldo.getCell(5).getNumericCellValue());
+            assertNotNull(libro.getSheet("Listas"));
+        }
+        assertThrows(IllegalArgumentException.class,()->servicio.exportarCatalogoStock(ruta));
+        assertThrows(IllegalArgumentException.class,()->servicio.exportarCatalogoStock(carpeta.resolve("no-es-excel.csv")));
+    }
     @Test void reporteSemanalIncluyeSabadoYExcluyeDomingo(@org.junit.jupiter.api.io.TempDir java.nio.file.Path carpeta) throws Exception {
         var caja=new CajaService(new TurnoPostgresRepository(ds),Clock.systemUTC());
         caja.abrir(UUID.randomUUID(),UUID.randomUUID(),"Lunes",java.time.LocalDate.of(2026,11,23),"Ana",n("0"));
