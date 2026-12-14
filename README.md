@@ -1,5 +1,7 @@
 # Cuadre y Stock
 
+> **Windows** · La descarga 1.0.2 RC1 sigue sin firma. Mantén la versión de trabajo hasta validar una distribución firmada. [Estado y guía de firma](docs/FIRMA-WINDOWS.md).
+
 > **Candidata 1.0.2 (PR 5)** · [Edición avanzada y límites](docs/CAMBIOS-102.md) · [Actualizar sin perder movimientos](docs/ACTUALIZAR.md) · [Instalación y cambios anteriores](docs/CAMBIOS-101.md)
 
 > Versión 1.0.0 preparada para su primera prueba en el equipo del negocio. La aceptación de los recorridos y la recuperación en ese equipo siguen pendientes.
@@ -63,7 +65,7 @@ mvn test
 
 Las pruebas de integración se omiten si no se configura `STOCK_TEST_DB=true`. Utilizan una base desechable y crean y eliminan esquemas de prueba; la prueba de recuperación también necesita `STOCK_TEST_PGBIN`. Consulta [estado y operación](docs/ESTADO-Y-OPERACION.md) antes de ejecutarlas y conserva las credenciales fuera del repositorio.
 
-Después de ejecutar las pruebas, `tools/Construir-Version.ps1` prepara el paquete mediante Maven y un JDK con `jpackage`. El empaquetador no repite las pruebas.
+Después de ejecutar las pruebas, `tools/Construir-Version.ps1` prepara el paquete mediante Maven y un JDK con `jpackage`. El empaquetador requiere la huella del certificado para distribución. Para un ensayo interno usa `-SoloPruebasSinFirma`. [Guía de firma y verificación](docs/FIRMA-WINDOWS.md).
 
 El empaquetador también admite `-InstaladorPostgres` para incluir un instalador de EnterpriseDB con firma válida. La preparación detecta este archivo, pero la instalación completa en Windows limpio y la conservación de datos durante una actualización aún no están verificadas; esta opción por sí sola no satisface el asistente completo solicitado.
 
