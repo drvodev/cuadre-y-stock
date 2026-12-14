@@ -1,6 +1,6 @@
 # Actualizar sin perder movimientos
 
-Consulta también CAMBIOS-101.md. Al conectar la copia antigua, confirma una segunda copia previa, selecciona una carpeta protegida y después la carpeta bin de PostgreSQL. Si cancelas, la migración no comienza.
+Consulta CAMBIOS-102.md para la edición avanzada y CAMBIOS-101.md para la instalación. Al conectar la copia antigua, confirma una segunda copia previa, selecciona una carpeta protegida y después la carpeta bin de PostgreSQL. Si cancelas, la migración no comienza.
 
 Este procedimiento prepara el paso desde una beta o la versión 1.0 a la candidata 1.0.1 del PR 5. Es una guía propuesta: el recorrido completo, los permisos y la recuperación en el equipo del negocio deben comprobarse antes de usarlo con datos reales. No se afirma aquí que la candidata haya pasado pruebas o esté publicada.
 

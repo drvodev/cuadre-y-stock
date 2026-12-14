@@ -16,7 +16,7 @@ public class Aplicacion extends Application {
     private Stage escenario;
     @Override
     public void start(Stage escenario) {
-        this.escenario=escenario;escenario.setTitle("Cuadre y Stock · 1.0.1");
+        this.escenario=escenario;escenario.setTitle("Cuadre y Stock · 1.0.2");
         var preferencias=new PreferenciasConexion(java.util.prefs.Preferences.userNodeForPackage(Aplicacion.class));var guardado=preferencias.cargar();
         var host=Ui.campo("127.0.0.1");host.setText(guardado.servidor());var puerto=Ui.campo("5432");puerto.setText(guardado.puerto());var base=Ui.campo("postgres");base.setText(guardado.base());var usuario=Ui.campo("postgres");usuario.setText(guardado.usuario());var clave=new PasswordField();var esquema=Ui.campo("cuadre_pruebas");esquema.setText(guardado.esquema());var estado=new Label("La contraseña se usa solo en esta sesión. No la escribas en el chat.");
         var conectar=new Button("Conectar");
@@ -29,7 +29,7 @@ public class Aplicacion extends Application {
         conectar.getStyleClass().add("primary-action");
         var titulo = new Label("Conectar a la tienda");
         titulo.getStyleClass().add("page-title");
-        var panel = Ui.panel(titulo, new Label("Cuadre y Stock · versión 1.0.1"), form, conectar, estado);
+        var panel = Ui.panel(titulo, new Label("Cuadre y Stock · versión 1.0.2"), form, conectar, estado);
         panel.getStyleClass().add("connection-card");
         panel.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         escena(new StackPane(panel));

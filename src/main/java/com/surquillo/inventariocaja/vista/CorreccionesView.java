@@ -168,7 +168,7 @@ public final class CorreccionesView {
         texto.append("Valor original: S/ ").append(c.valorOriginal()).append("\nReconocido: S/ ").append(c.reconocido()).append("\nNo devuelto: S/ ").append(c.noDevuelto())
             .append("\nReemplazos: S/ ").append(c.totalReemplazo()).append("\nDiferencia de dinero: S/ ").append(c.diferencia()).append("\nPagos: ").append(c.pagos());
         var op=sesion.ventas.consultar(c.original());
-        for(var i:c.devueltos())texto.append("\n").append(i.cantidad()).append(" · ").append(op.items().get(i.posicion()).descripcion()).append(i.reingresar()?" · Reingresado":" · Sin reingreso");
+        for(var i:c.devueltos())texto.append("\n").append(Ui.formato(i.cantidad())).append(" · ").append(op.items().get(i.posicion()).descripcion()).append(i.reingresar()?" · Reingresado":" · Sin reingreso");
         if(c.reemplazo()!=null)texto.append("\nDocumento de reemplazo: ").append(sesion.ventas.consultar(c.reemplazo()).documento().numero());
         Ui.informar(texto.toString());
     }

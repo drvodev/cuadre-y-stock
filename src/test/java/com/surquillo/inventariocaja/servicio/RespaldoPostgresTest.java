@@ -45,10 +45,16 @@ class RespaldoPostgresTest {
             assertThrows(IllegalArgumentException.class,()->new RespaldoService("servidor-remoto","5432","postgres",usuario,clave,esquema,Path.of(System.getenv("STOCK_TEST_PGBIN"))));
             // Reproducir el esquema 15 del negocio con operaciones existentes.
             try(var c=ds.getConnection();var s=c.createStatement()){
+                s.execute("DROP TRIGGER reservar_correccion ON catalogo_variante");
+                s.execute("DROP FUNCTION validar_codigo_vigente(),validar_minimo_entero() CASCADE");
+                s.execute("ALTER TABLE catalogo_historial DROP COLUMN motivo_avanzado,DROP COLUMN usuario_bd");
+                s.execute("ALTER TABLE stock_movimiento DROP COLUMN sku_original");
+                for(String tabla:List.of("stock_movimiento","stock_minimo"))
+                    s.execute("ALTER TABLE "+tabla+" DROP CONSTRAINT "+tabla+"_sku_almacen_fkey, ADD FOREIGN KEY(sku,almacen) REFERENCES stock_saldo(sku,almacen)");
                 s.execute("DROP TABLE catalogo_imagen,factura_sede");
                 s.execute("ALTER TABLE venta_item DROP COLUMN comision_unidad,DROP COLUMN motivo_sin_comision,DROP COLUMN turno_comision");
                 s.execute("ALTER TABLE caja_movimiento DROP COLUMN anulada_version,DROP COLUMN motivo_anulacion");
-                s.execute("DELETE FROM app_migracion WHERE version=16");
+                s.execute("DELETE FROM app_migracion WHERE version>=16");
             }
             var archivo=servicio.crear(carpeta);assertTrue(Files.size(archivo)>0);
             var otra=servicio.crear(carpeta);assertNotEquals(archivo,otra);

@@ -51,7 +51,7 @@ public class StockView {
             if(corte.getValue()==null)throw new IllegalArgumentException("Elige la fecha del corte");
             var limite=corte.getValue().plusDays(1).atStartOfDay(java.time.ZoneId.of("America/Lima")).toInstant();
             var historico=controlador.consultarAlCorte(sku.getText(),almacen.getText(),limite);
-            saldo.setText("Al cierre de "+corte.getValue()+": "+historico.map(s->"Físico: "+s.fisico()+" | Reservado: "+s.reservado()+" | Disponible: "+s.disponible()).orElse("Sin movimientos anteriores al corte"));
+            saldo.setText("Al cierre de "+corte.getValue()+": "+historico.map(s->"Físico: "+Ui.formato(s.fisico())+" | Reservado: "+Ui.formato(s.reservado())+" | Disponible: "+Ui.formato(s.disponible())).orElse("Sin movimientos anteriores al corte"));
         });
         var raiz=new VBox(12,new Label("Stock"),formulario,new HBox(8,consultar,inicial,compra,fabricacion,ajustar),saldo,
             new HBox(8,corte,consultarCorte),new Label("Movimientos"),movimientos,masMovimientos);

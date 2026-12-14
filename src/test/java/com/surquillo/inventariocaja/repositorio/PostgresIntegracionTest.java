@@ -47,6 +47,105 @@ class PostgresIntegracionTest {
         if (!esquema.matches("prueba_[a-f0-9]{32}")) throw new IllegalStateException("Esquema de prueba inválido");
         try (Connection c=ds.getConnection(); var s=c.createStatement()) { s.execute("DROP SCHEMA IF EXISTS "+esquema+" CASCADE"); }
     }
+    private Variante muestra(String sku,boolean fraccion) {
+        return new CatalogoService(new ProductoPostgresRepository(ds)).crear(
+            new Variante(sku,"Demo","A","","","","unidad",fraccion,Variante.Origen.COMPRADO,null,"",n("10"),null,true,0));
+    }
+    @Test void validaMotivoYDosConfirmaciones(){
+        var v=muestra("AB",false);
+        var servicio=new EdicionCatalogoService(ds);
+        var veces=new java.util.concurrent.atomic.AtomicInteger();
+        assertThrows(ValidacionException.class,()->servicio.corregir(v,"XY","caja",true," ",p->true));
+        assertThrows(ValidacionException.class,()->servicio.corregir(v,"ab","unidad",false,"igual",p->true));
+        assertFalse(servicio.corregir(v,"XY","caja",true,"error",p->false));
+        assertFalse(servicio.corregir(v,"XY","caja",true,"error",p->veces.incrementAndGet()==1));
+        assertEquals(2,veces.get());
+        assertTrue(servicio.historial("AB").isEmpty());
+        assertEquals(v,new ProductoPostgresRepository(ds).buscarSku("AB").orElseThrow());
+    }
+
+    @Test void corrigeStockConHistorialSinReciclarCodigos(){
+        var v=muestra(clave.sku(),false);
+        var servicio=new EdicionCatalogoService(ds);
+        inventario.iniciar(UUID.randomUUID(),clave,false,n("200"),"");
+        stock.configurarMinimo(clave,n("20"));
+        assertTrue(servicio.corregir(v," xyz ","caja",true,"Unidad mal escrita",p->true));
+        var nueva=new ClaveStock("XYZ",clave.almacen());
+        assertTrue(stock.buscar(clave).isEmpty());
+        assertTrue(stock.buscar(nueva).orElseThrow().permiteFraccion());
+        igual("200",stock.buscar(nueva).orElseThrow().fisico());
+        igual("20",stock.minimo(nueva));
+        assertEquals(1,stock.historial(nueva).size());
+        var repo=new ProductoPostgresRepository(ds);
+        assertEquals(2,repo.historial("XYZ",0,10).size());
+        var actual=repo.buscarSku("XYZ").orElseThrow();
+        assertEquals("caja",actual.unidad());
+        assertThrows(ValidacionException.class,()->servicio.corregir(v,"ZZZ","caja",true,"antiguo",p->true));
+        assertThrows(ValidacionException.class,()->servicio.corregir(actual,clave.sku(),"caja",true,"reutilizar",p->true));
+        assertTrue(servicio.corregir(actual,"890","caja",true,"Segundo ajuste",p->true));
+        var cambios=servicio.historial("890");
+        assertEquals(2,cambios.size());
+        assertTrue(cambios.getLast().contains("Unidad mal escrita"));
+        assertTrue(cambios.getLast().contains(clave.sku()));
+        assertTrue(cambios.getFirst().contains("XYZ"));
+        assertEquals("891",new SkuAutomaticoService(ds,new CatalogoService(repo)).crear(v).sku());
+    }
+
+    @Test void impideFraccionesYConflictosSinCambiosParciales(){
+        var v=muestra(clave.sku(),true);
+        var servicio=new EdicionCatalogoService(ds);
+        muestra("OCUPADO",false);
+        inventario.iniciar(UUID.randomUUID(),clave,true,n("20"),"");
+        assertThrows(ValidacionException.class,()->servicio.corregir(v,"OCUPADO","otra",true,"duplicado",p->true));
+        stock.configurarMinimo(clave,n("0.5"));
+        assertThrows(ValidacionException.class,()->servicio.corregir(v,"A","otra",false,"mínimo",p->true));
+        stock.configurarMinimo(clave,n("1"));
+        inventario.iniciar(UUID.randomUUID(),new ClaveStock(clave.sku(),"Otro"),true,n("1.25"),"");
+        assertThrows(ValidacionException.class,()->servicio.corregir(v,"A","otra",false,"saldo",p->true));
+        assertTrue(servicio.historial(clave.sku()).isEmpty());
+        assertTrue(stock.buscar(clave).orElseThrow().permiteFraccion());
+    }
+
+    @Test void protegeReservasYRecuperaSolicitudAutomatica(){
+        var v=muestra(clave.sku(),true);
+        var servicio=new EdicionCatalogoService(ds);
+        inventario.iniciar(UUID.randomUUID(),clave,true,n("30"),"");
+        new ReservaService(stock,Clock.systemUTC(),id->{}).crear(UUID.randomUUID(),UUID.randomUUID(),
+            UUID.randomUUID(),clave,n("2.5"),n("2.5"));
+        assertThrows(ValidacionException.class,()->servicio.corregir(v,"OTRO","unidad",true,"reserva",p->true));
+        assertThrows(ValidacionException.class,()->servicio.corregir(v,v.sku(),"unidad",false,"fracciones",p->true));
+        igual("2.5",stock.buscar(clave).orElseThrow().reservado());
+        var auto=new SkuAutomaticoService(ds,new CatalogoService(new ProductoPostgresRepository(ds)));
+        var solicitud=UUID.randomUUID();
+        var creado=auto.crear(solicitud,v);
+        assertTrue(servicio.corregir(creado,"CORREGIDO","unidad",true,"etiqueta",p->true));
+        assertEquals("CORREGIDO",auto.crear(solicitud,v).sku());
+    }
+
+    @Test void revierteTodoSiFallaElRegistroDeAuditoria()throws Exception{
+        var v=muestra(clave.sku(),false);
+        inventario.iniciar(UUID.randomUUID(),clave,false,n("10"),"");
+        try(var c=ds.getConnection();var s=c.createStatement()){
+            s.execute("ALTER TABLE catalogo_historial ADD CHECK(motivo_avanzado IS NULL)");
+        }
+        var servicio=new EdicionCatalogoService(ds);
+        assertThrows(ValidacionException.class,()->servicio.corregir(v,"OTRO","caja",true,"prueba",p->true));
+        assertEquals(v,new ProductoPostgresRepository(ds).buscarSku(v.sku()).orElseThrow());
+        assertEquals(1,stock.historial(clave).size());
+        assertFalse(stock.buscar(clave).orElseThrow().permiteFraccion());
+        assertTrue(servicio.historial("OTRO").isEmpty());
+        muestra("OTRO",false);
+    }
+    @Test void cantidadesEnDecimalSinExponentes(){
+        for(String texto:java.util.List.of("20","100","200","1000","20.125")){
+            var cantidad=n(texto);
+            var compra=new DetalleCompra("","","Demo","unidad",cantidad,null);
+            var devuelto=new DevolucionItem(0,cantidad,true);
+            var venta=new ItemOperacion("","","Demo","unidad",cantidad,n("10"),"");
+            for(var valor:java.util.List.of(compra.cantidad(),devuelto.cantidad(),venta.cantidad()))
+                assertEquals(texto,com.surquillo.inventariocaja.vista.Ui.formato(valor));
+        }
+    }
     @Test void fotoReemplazableSinPerderCambiosConcurrentes(@org.junit.jupiter.api.io.TempDir java.nio.file.Path carpeta)throws Exception{
         var cat=new CatalogoService(new ProductoPostgresRepository(ds));
         cat.crear(new Variante("FOTO","Demo","A","","","","unidad",false,Variante.Origen.COMPRADO,null,"",n("10"),null,true,0));
@@ -60,6 +159,8 @@ class PostgresIntegracionTest {
         fotos.guardar("FOTO",1,archivo);
         assertThrows(IllegalArgumentException.class,()->fotos.guardar("FOTO",1,archivo));
         assertEquals(2,fotos.leer("FOTO").version());
+        new EdicionCatalogoService(ds).corregir(cat.buscarSku("FOTO").orElseThrow(),"IMG","unidad",false,"código",p->true);
+        assertArrayEquals(java.nio.file.Files.readAllBytes(archivo),fotos.leer("IMG").datos());
     }
     @Test void comisionCongeladaYAnulacionManual() throws Exception {
         var caja=new CajaService(new TurnoPostgresRepository(ds),Clock.systemUTC());
@@ -79,6 +180,7 @@ class PostgresIntegracionTest {
         var pagos=java.util.Map.of(MedioPago.EFECTIVO,n("210"));
         venta.registrar(UUID.randomUUID(),op,turno,Operacion.Modalidad.VENTA,new Documento(Documento.Tipo.BOLETA,"B1",true),"","",
             java.util.List.of(item,new ItemOperacion("D","Surquillo","Demo","unidad",n("1"),n("10"),"","Remate")),pagos,n("210"),java.util.Map.of());
+        assertThrows(ValidacionException.class,()->new EdicionCatalogoService(ds).corregir(cat.buscarSku("D").orElseThrow(),"DD","unidad",false,"venta",p->true));
         try(var c=ds.getConnection();var s=c.createStatement()){s.execute("UPDATE catalogo_variante SET atributos='{}'");}
         assertTrue(revision.comisiones(turno).contains("Remate"));
         assertTrue(revision.comisiones(turno).contains("Total S/ 40.00"));
@@ -331,6 +433,7 @@ class PostgresIntegracionTest {
         var catalogo=new CatalogoService(new ProductoPostgresRepository(ds));
         var plantilla=new Variante("999","Material","","","","","unidad",false,Variante.Origen.COMPRADO,null,"",n("20"),null,true,0);
         try(var c=ds.getConnection();var s=c.createStatement()) {
+            s.execute("DROP TRIGGER reservar_correccion ON catalogo_variante");
             s.execute("DROP TRIGGER catalogo_sku_no_reutilizar ON catalogo_variante");s.execute("DROP FUNCTION reservar_sku_catalogo()");
             s.execute("DROP TABLE catalogo_sku_utilizado");s.execute("DROP SEQUENCE catalogo_sku_secuencia");
             s.execute("DROP TABLE catalogo_creacion_solicitud");s.execute("DELETE FROM app_migracion WHERE version IN (14,15)");

@@ -1,6 +1,6 @@
 # Cuadre y Stock
 
-> **Candidata 1.0.1 (PR 5):** el procedimiento propuesto para actualizar y volver a la versión anterior está en [Actualizar sin perder movimientos](docs/ACTUALIZAR.md). Consulta los [cambios, instalación y límites](docs/CAMBIOS-101.md).
+> **Candidata 1.0.2 (PR 5)** · [Edición avanzada y límites](docs/CAMBIOS-102.md) · [Actualizar sin perder movimientos](docs/ACTUALIZAR.md) · [Instalación y cambios anteriores](docs/CAMBIOS-101.md)
 
 > Versión 1.0.0 preparada para su primera prueba en el equipo del negocio. La aceptación de los recorridos y la recuperación en ese equipo siguen pendientes.
 
