@@ -16,7 +16,7 @@ public class Aplicacion extends Application {
     private Stage escenario;
     @Override
     public void start(Stage escenario) {
-        this.escenario=escenario;escenario.setTitle("Cuadre y Stock · 1.0.0");
+        this.escenario=escenario;escenario.setTitle("Cuadre y Stock · 1.0.2");
         var preferencias=new PreferenciasConexion(java.util.prefs.Preferences.userNodeForPackage(Aplicacion.class));var guardado=preferencias.cargar();
         var host=Ui.campo("127.0.0.1");host.setText(guardado.servidor());var puerto=Ui.campo("5432");puerto.setText(guardado.puerto());var base=Ui.campo("postgres");base.setText(guardado.base());var usuario=Ui.campo("postgres");usuario.setText(guardado.usuario());var clave=new PasswordField();var esquema=Ui.campo("cuadre_pruebas");esquema.setText(guardado.esquema());var estado=new Label("La contraseña se usa solo en esta sesión. No la escribas en el chat.");
         var conectar=new Button("Conectar");
@@ -29,7 +29,7 @@ public class Aplicacion extends Application {
         conectar.getStyleClass().add("primary-action");
         var titulo = new Label("Conectar a la tienda");
         titulo.getStyleClass().add("page-title");
-        var panel = Ui.panel(titulo, new Label("Cuadre y Stock · versión 1.0.0"), form, conectar, estado);
+        var panel = Ui.panel(titulo, new Label("Cuadre y Stock · versión 1.0.2"), form, conectar, estado);
         panel.getStyleClass().add("connection-card");
         panel.setMaxSize(Region.USE_PREF_SIZE, Region.USE_PREF_SIZE);
         escena(new StackPane(panel));
@@ -37,10 +37,25 @@ public class Aplicacion extends Application {
         var env=System.getenv();if(env.containsKey("APP_DB_URL")&&env.containsKey("APP_DB_PASSWORD"))conectar(env.get("APP_DB_URL"),env.get("APP_DB_USER"),env.get("APP_DB_PASSWORD"),env.getOrDefault("APP_DB_SCHEMA","cuadre_pruebas"),conectar,estado,()->{});
     }
     private void conectar(String url,String usuario,String clave,String esquema,Button boton,Label estado,Runnable recordar){
+        conectar(url,usuario,clave,esquema,boton,estado,recordar,null,null);
+    }
+    private void conectar(String url,String usuario,String clave,String esquema,Button boton,Label estado,Runnable recordar,java.nio.file.Path carpeta,java.nio.file.Path bin){
         boton.setDisable(true);estado.setText("Conectando y verificando las tablas…");
-        Task<javax.sql.DataSource> tarea=new Task<>() {protected javax.sql.DataSource call() throws Exception{return PreparacionBeta.preparar(url,usuario,clave,esquema);}};
+        Task<javax.sql.DataSource> tarea=new Task<>() {protected javax.sql.DataSource call() throws Exception{return PreparacionBeta.preparar(url,usuario,clave,esquema,carpeta,bin);}};
         tarea.setOnSucceeded(e->{try{principal(new SesionBeta(tarea.getValue()),esquema,url,usuario,clave);try{recordar.run();}catch(RuntimeException ignorado){/* La conexión sigue disponible si el sistema no permite guardar preferencias. */}}catch(Exception error){boton.setDisable(false);estado.setText("No se pudo abrir la sesión.");Ui.accion(()->{throw new IllegalArgumentException(error.getMessage());});}});
-        tarea.setOnFailed(e->{boton.setDisable(false);estado.setText("No se pudo conectar. Revisa usuario, contraseña, puerto y esquema. No se guardó la contraseña.");Ui.informar("No se pudo preparar la base. Revisa la conexión y los permisos del usuario sobre el esquema. Si el esquema tenía tablas antiguas, usa otro nombre.");});
+        tarea.setOnFailed(e->{boton.setDisable(false);
+            if(tarea.getException() instanceof PreparacionBeta.RequiereCopia){
+                estado.setText("Actualización pendiente. No se han aplicado cambios.");
+                if(!Ui.confirmar("El esquema "+esquema+" requiere actualización. Cierra las otras sesiones y verifica que elegiste la base correcta. ¿Crear una copia y actualizar?"))return;
+                var elegir=new javafx.stage.DirectoryChooser();
+                elegir.setTitle("Carpeta protegida para la copia previa");
+                var destino=elegir.showDialog(escenario);if(destino==null)return;
+                elegir.setTitle("Carpeta bin de PostgreSQL con pg_dump y pg_restore");
+                var herramientas=elegir.showDialog(escenario);if(herramientas==null)return;
+                conectar(url,usuario,clave,esquema,boton,estado,recordar,destino.toPath(),herramientas.toPath());return;
+            }
+            if(carpeta!=null){estado.setText("Actualización detenida. Comprueba las herramientas, la copia y los permisos.");return;}
+            estado.setText("No se pudo conectar. Revisa usuario, contraseña, puerto y esquema. No se guardó la contraseña.");Ui.informar("No se pudo preparar la base. Revisa la conexión y los permisos del usuario sobre el esquema. Si el esquema tenía tablas antiguas, usa otro nombre.");});
         var hilo=new Thread(tarea,"conexion-beta");hilo.setDaemon(true);hilo.start();
     }
     private void principal(SesionBeta sesion,String esquema,String url,String usuario,String clave){
@@ -49,13 +64,14 @@ public class Aplicacion extends Application {
         var opcionesVenta=new TabPane();opcionesVenta.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
         var venta=new Tab("Venta o separación",new VentaView(sesion).crear());
         var abono=new Tab("Abono y operaciones",operaciones.crear());
-        opcionesVenta.getTabs().addAll(venta,abono);
+        opcionesVenta.getTabs().addAll(venta,abono,new Tab("Factura para otra sede",new FacturaSedeView(sesion.ds).crear()));
         opcionesVenta.getSelectionModel().selectedItemProperty().addListener((o,anterior,actual)->{
             if(actual==abono)Ui.accion(operaciones::refrescar);
         });
         var nueva = new Tab("Ventas y abonos", opcionesVenta);
         var cierre = new Tab("Cierre de caja", caja.crear(() -> {opcionesVenta.getSelectionModel().select(venta);tabs.getSelectionModel().select(nueva);},
                 () -> {opcionesVenta.getSelectionModel().select(abono);tabs.getSelectionModel().select(nueva);}));
+        caja.corregirVenta=id->{opcionesVenta.getSelectionModel().select(abono);tabs.getSelectionModel().select(nueva);operaciones.seleccionar(id);};
         var existencias = new ListaStockView(sesion);
         var stock = new Tab("Stock", existencias.crear());
         var productos = new Tab("Catálogo", catalogo.crear());

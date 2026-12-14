@@ -47,7 +47,12 @@ public class ListaStockView {
         tabla.getSelectionModel().selectedItemProperty().addListener((o, anterior, actual)->{
             if(actual==null){seleccionado.setText("Selecciona un producto con un clic para gestionar su stock.");return;}
             seleccionado.setText("Producto seleccionado: "+actual.producto()+" · "+actual.unidad());
-            if(almacen.getText().strip().equals(almacenAplicado)) vistaStock.seleccionar(actual.sku(),almacenAplicado);
+            vistaStock.seleccionar(actual.sku(),almacenAplicado);
+        });
+        tabla.setRowFactory(t->{
+            var fila=new TableRow<Articulo>();
+            fila.setOnMouseClicked(e->{if(e.getClickCount()==2 && !fila.isEmpty() && !gestion.isDisabled())gestion.setExpanded(true);});
+            return fila;
         });
         gestion.disableProperty().bind(tabla.getSelectionModel().selectedItemProperty().isNull().or(almacen.textProperty().isNotEqualTo(almacenConfirmado)));
         var aumentar=Ui.boton("Aumentar stock",()->ajusteRapido(true));

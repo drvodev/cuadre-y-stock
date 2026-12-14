@@ -84,7 +84,7 @@ public class CompraView {
     private void verDetalle() {
         var fila=historial.getSelectionModel().getSelectedItem();if(fila==null)throw new IllegalArgumentException("Selecciona una compra");
         var c=controlador.consultar(fila.id());var texto=new StringBuilder(c.proveedor()+" · "+c.documento().numero()+"\n");
-        for(var i:c.items())texto.append(i.cantidad()).append(" ").append(i.unidad()).append(" · ").append(i.descripcion()).append(" · costo ").append(dinero(i.costoUnitario())).append('\n');
+        for(var i:c.items())texto.append(Ui.formato(i.cantidad())).append(" ").append(i.unidad()).append(" · ").append(i.descripcion()).append(" · costo ").append(dinero(i.costoUnitario())).append('\n');
         texto.append("Total: ").append(dinero(c.total())).append("\nPagos: ").append(c.pagos());Ui.informar(texto.toString());
     }
 }

@@ -27,6 +27,20 @@ public class CatalogoView {
     private final ComboBox<FiltroCatalogo.Estado> estadoFiltro=new ComboBox<>();
     private final AtributosForm atributos=new AtributosForm(),atributosFiltro=new AtributosForm();
     private Variante seleccionado;
+    private final CheckBox comisiona=new CheckBox("Genera comisión");
+    private final TextField tarifa=Ui.campo("S/ por unidad");
+    private static final String CLAVE="comision_unitaria_pen";
+    private Map<String,String> datosArticulo(){
+        var datos=new java.util.HashMap<>(atributos.valores());
+        datos.remove(CLAVE);
+        if(comisiona.isSelected()){
+            var valor=Ui.numero(tarifa.getText());
+            if(valor.signum()<=0 || valor.stripTrailingZeros().scale()>2 || valor.compareTo(new java.math.BigDecimal("999999999.99"))>0)
+                throw new IllegalArgumentException("Indica una comisión positiva con hasta dos decimales.");
+            datos.put(CLAVE,valor.toPlainString());
+        }
+        return datos;
+    }
     private java.util.UUID solicitudArticulo=java.util.UUID.randomUUID();
     private String cursor="";
     private FiltroCatalogo filtroAplicado;
@@ -44,6 +58,10 @@ public class CatalogoView {
         columna.setPrefWidth(800);columna.setSortable(false);tabla.getColumns().add(columna);
         tabla.setShowRoot(false);tabla.setColumnResizePolicy(TreeTableView.CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN);tabla.setPrefHeight(310);
         tabla.setRowFactory(v->new TreeTableRow<>() {
+            { setOnMouseClicked(e->{
+                var fila=getItem();
+                if(e.getClickCount()==2 && !isEmpty() && fila!=null && fila.articulo()!=null)Ui.accion(()->foto(fila.articulo()));
+            }); }
             @Override protected void updateItem(FilaCatalogo fila,boolean vacia) {
                 super.updateItem(fila,vacia);getStyleClass().remove("category-heading");
                 if(!vacia && fila!=null && fila.articulo()==null)getStyleClass().add("category-heading");
@@ -68,10 +86,12 @@ public class CatalogoView {
         form.addRow(4,new Label("Contenido de presentación"),contenido,new Label("Unidad del contenido"),unidadContenido);
         form.addRow(5,new Label("Precio sugerido"),precio,new Label("Costo opcional"),costo);
         form.addRow(6,fraccion,activo);
+        tarifa.disableProperty().bind(comisiona.selectedProperty().not());
+        form.addRow(7,comisiona,tarifa,new Label("Comisión por unidad (S/)"));
         var caracteristicas=new TitledPane("Características del artículo",atributos.crear());caracteristicas.setExpanded(false);
         editor=new TitledPane("Crear o editar artículo",Ui.panel(
-            new Label("La unidad y precisión se conservan al editar. Puedes escribir las opciones manualmente."),
-            form,caracteristicas,new HBox(10,Ui.boton("Nuevo artículo",this::limpiar),Ui.boton("Guardar artículo",this::guardar))));
+            new Label("Selecciona un artículo para corregir el SKU, la unidad o las fracciones en Edición avanzada."),
+            form,caracteristicas,new FlowPane(10,10,Ui.boton("Edición avanzada",this::avanzada),Ui.boton("Historial avanzado",this::historialAvanzado),Ui.boton("Nuevo artículo",this::limpiar),Ui.boton("Guardar artículo",this::guardar))));
         editor.setExpanded(false);
         var articulos=Ui.desplazar(Ui.panel(new HBox(10,new Label("Categoría"),categoriaFiltro,buscar,
             Ui.boton("Buscar",this::buscarDesdeInicio),Ui.boton("Limpiar filtros",this::limpiarFiltros),
@@ -118,11 +138,80 @@ public class CatalogoView {
         filtro.getItems().setAll(sesion.catalogo.listarOpciones(lista,"","",100,true).stream().map(OpcionCatalogo::nombre).toList());
         valor(editor,actual);valor(filtro,actualFiltro);
     }
+    private void foto(Variante articulo) {
+        var servicio=new com.surquillo.inventariocaja.servicio.ImagenArticuloService(sesion.ds);
+        try {
+            var foto=servicio.leer(articulo.sku());
+            var dialogo=new Dialog<ButtonType>();dialogo.setTitle(articulo.descripcion());
+            var cargar=new ButtonType(foto.datos()==null?"Cargar foto":"Reemplazar foto",ButtonBar.ButtonData.OK_DONE);
+            dialogo.getDialogPane().getButtonTypes().addAll(cargar,ButtonType.CLOSE);
+            dialogo.getDialogPane().setContent(foto.datos()==null?new Label("Sin foto"):new javafx.scene.image.ImageView(
+                new javafx.scene.image.Image(new java.io.ByteArrayInputStream(foto.datos()),600,420,true,true)));
+            if(Ui.tema(dialogo).showAndWait().orElse(null)!=cargar)return;
+            var elegir=new javafx.stage.FileChooser();
+            elegir.getExtensionFilters().add(new javafx.stage.FileChooser.ExtensionFilter("PNG o JPEG, máximo 5 MiB","*.png","*.jpg","*.jpeg"));
+            var archivo=elegir.showOpenDialog(tabla.getScene().getWindow());if(archivo==null)return;
+            servicio.guardar(articulo.sku(),foto.version(),archivo.toPath());
+            Ui.informar("Foto guardada para "+articulo.descripcion());
+        } catch(IllegalArgumentException e){throw e;}
+        catch(Exception e){throw new IllegalArgumentException("Comprueba la conexión y el formato de imagen (PNG o JPEG, máximo 5 MiB y 16 megapíxeles).");}
+    }
+    private void avanzada(){
+        var v=seleccionado;
+        if(v==null)throw new IllegalArgumentException("Selecciona un artículo del catálogo.");
+        var servicio=new com.surquillo.inventariocaja.servicio.EdicionCatalogoService(sesion.ds);
+        var codigo=new TextField(v.sku());
+        var medida=new TextField(v.unidad());
+        var admite=new CheckBox("Permitir cantidades fraccionadas");
+        admite.setSelected(v.permiteFraccion());
+        var motivo=Ui.campo("Explica qué dato se ingresó mal");
+        var aviso=new Label("Solo se corrigen estos campos. Las cantidades no se convierten. Con compras o ventas se mantienen el SKU y la unidad. Con reservas se mantiene el SKU.");
+        aviso.setWrapText(true);
+        var revisar=new ButtonType("Revisar cambios",ButtonBar.ButtonData.OK_DONE);
+        var dialogo=new Dialog<ButtonType>();
+        dialogo.setTitle("Edición avanzada");
+        dialogo.setHeaderText(v.sku()+" · "+v.descripcion());
+        dialogo.getDialogPane().getButtonTypes().addAll(revisar,ButtonType.CANCEL);
+        dialogo.getDialogPane().setPrefWidth(510);
+        dialogo.getDialogPane().setContent(Ui.panel(aviso,new Label("SKU"),codigo,new Label("Unidad de stock"),
+            medida,admite,new Label("Motivo obligatorio"),motivo));
+        Ui.tema(dialogo);
+        dialogo.getDialogPane().lookupButton(revisar).addEventFilter(javafx.event.ActionEvent.ACTION,e->{
+            e.consume();
+            Ui.accion(()->{
+                if(!servicio.corregir(v,codigo.getText(),medida.getText(),admite.isSelected(),motivo.getText(),Ui::confirmar))return;
+                dialogo.close();
+                var nuevo=codigo.getText().strip().toUpperCase(java.util.Locale.ROOT);
+                seleccionado=new Variante(nuevo,v.descripcion(),v.categoria(),v.marca(),v.presentacion(),v.tipo(),
+                    medida.getText(),admite.isSelected(),v.origen(),v.contenido(),v.unidadContenido(),
+                    v.precioVenta(),v.costo(),v.activo(),v.version()+1,v.atributos());
+                sku.setText(nuevo);valor(unidad,seleccionado.unidad());fraccion.setSelected(admite.isSelected());
+                tabla.getSelectionModel().clearSelection();
+                buscarDesdeInicio();
+                Ui.informar("Corrección registrada para "+nuevo+". Los demás campos se guardan con Guardar artículo.");
+            });
+        });
+        dialogo.showAndWait();
+    }
+
+    private void historialAvanzado(){
+        if(seleccionado==null)throw new IllegalArgumentException("Selecciona un artículo del catálogo.");
+        var servicio=new com.surquillo.inventariocaja.servicio.EdicionCatalogoService(sesion.ds);
+        var registros=servicio.historial(seleccionado.sku());
+        var texto=new TextArea(registros.isEmpty()?"Sin correcciones avanzadas.":String.join("\n\n",registros));
+        texto.setEditable(false);texto.setWrapText(true);
+        var ventana=new Dialog<ButtonType>();
+        ventana.setTitle("Historial de edición avanzada");
+        ventana.setHeaderText(seleccionado.sku()+" · "+seleccionado.descripcion());
+        ventana.getDialogPane().setContent(texto);
+        ventana.getDialogPane().getButtonTypes().add(ButtonType.CLOSE);
+        Ui.tema(ventana).showAndWait();
+    }
     private void guardar() {
         boolean automatico=seleccionado==null&&sku.getText().isBlank();
         var v=new Variante(automatico?"PENDIENTE":sku.getText(),descripcion.getText(),texto(categoria),texto(marca),texto(presentacion),tipo.getText(),
             texto(unidad),fraccion.isSelected(),origen.getValue(),Ui.opcional(contenido.getText()),unidadContenido.getText(),
-            Ui.opcional(precio.getText()),Ui.opcional(costo.getText()),activo.isSelected(),seleccionado==null?0:seleccionado.version(),atributos.valores());
+            Ui.opcional(precio.getText()),Ui.opcional(costo.getText()),activo.isSelected(),seleccionado==null?0:seleccionado.version(),datosArticulo());
         Variante guardada=seleccionado==null?(automatico?new com.surquillo.inventariocaja.servicio.SkuAutomaticoService(sesion.ds,sesion.catalogo).crear(solicitudArticulo,v):sesion.catalogo.crear(v)):sesion.catalogo.actualizar(v);
         limpiar();cargarOpciones();buscarDesdeInicio();Ui.informar("Artículo guardado. SKU: "+guardada.sku());
     }
@@ -133,10 +222,11 @@ public class CatalogoView {
         valor(unidad,v.unidad());unidad.setDisable(true);fraccion.setSelected(v.permiteFraccion());fraccion.setDisable(true);
         origen.setValue(v.origen());contenido.setText(v.contenido()==null?"":v.contenido().toPlainString());unidadContenido.setText(v.unidadContenido());
         precio.setText(v.precioVenta()==null?"":v.precioVenta().toPlainString());costo.setText(v.costo()==null?"":v.costo().toPlainString());
-        activo.setSelected(v.activo());atributos.cargar(v.atributos());
+        activo.setSelected(v.activo());var datos=new java.util.HashMap<>(v.atributos());
+        tarifa.setText(datos.remove(CLAVE));comisiona.setSelected(v.atributos().containsKey(CLAVE));atributos.cargar(datos);
     }
     private void limpiar() {
-        seleccionado=null;solicitudArticulo=java.util.UUID.randomUUID();tabla.getSelectionModel().clearSelection();
+        tarifa.clear();comisiona.setSelected(false);seleccionado=null;solicitudArticulo=java.util.UUID.randomUUID();tabla.getSelectionModel().clearSelection();
         for(var t:new TextField[]{sku,descripcion,tipo,contenido,unidadContenido,precio,costo})t.clear();
         valor(categoria,"");valor(marca,"");valor(presentacion,"");valor(unidad,"unidad");atributos.cargar(Map.of());
         sku.setDisable(false);unidad.setDisable(false);fraccion.setDisable(false);fraccion.setSelected(false);activo.setSelected(true);origen.setValue(Variante.Origen.COMPRADO);

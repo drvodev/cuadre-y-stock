@@ -37,7 +37,7 @@ public class VentaService {
         if(lineas.isEmpty()) throw new ValidacionException("Agrega al menos un ítem");
         if(modalidad==Operacion.Modalidad.SEPARACION && (documento.tipo()!=Documento.Tipo.NOTA_VENTA||nombre.isBlank())) throw new ValidacionException("La separación requiere Nota de Venta y nombre del cliente");
         var firma=new StringBuilder(huella("REGISTRAR",operacion,turno,modalidad,documento.tipo(),documento.numero(),documento.manual(),nombre,telefono));
-        for(var item:lineas) firma.append(huella(item.sku(),item.almacen(),item.descripcion(),item.unidad(),item.cantidad(),item.precio(),item.indicaciones()));
+        for(var item:lineas) firma.append(huella(item.sku(),item.almacen(),item.descripcion(),item.unidad(),item.cantidad(),item.precio(),item.indicaciones(),item.motivoSinComision()));
         firma.append(firmaPagos(medios,efectivoRecibido));
         aceptadas.entrySet().stream().sorted(Map.Entry.comparingByKey()).forEach(e->firma.append(huella(e.getKey(),e.getValue().stripTrailingZeros().toPlainString())));
         return ejecutar(()-> {
@@ -53,7 +53,7 @@ public class VentaService {
             }
             documento(operacion,documento);
             for(int i=0;i<lineas.size();i++) {
-                ItemOperacion item=lineas.get(i); guardarItem(operacion,i,item);
+                ItemOperacion item=lineas.get(i); guardarItem(operacion,i,item,turno);
                 if(item.sku().isEmpty()) continue;
                 var articulo=catalogo.buscarSku(item.sku());
                 if(articulo.isPresent()) {
@@ -114,8 +114,8 @@ public class VentaService {
             p.setObject(1,id); try(var r=p.executeQuery()) {
                 if(!r.next()) throw new ValidacionException("Operación no encontrada");
                 var items=new ArrayList<ItemOperacion>();
-                try(var q=c.prepareStatement("SELECT sku,almacen,descripcion,unidad,cantidad,precio,indicaciones FROM venta_item WHERE operacion=? ORDER BY posicion")) {
-                    q.setObject(1,id); try(var s=q.executeQuery()) { while(s.next()) items.add(new ItemOperacion(s.getString(1),s.getString(2),s.getString(3),s.getString(4),s.getBigDecimal(5),s.getBigDecimal(6),s.getString(7))); }
+                try(var q=c.prepareStatement("SELECT sku,almacen,descripcion,unidad,cantidad,precio,indicaciones,motivo_sin_comision FROM venta_item WHERE operacion=? ORDER BY posicion")) {
+                    q.setObject(1,id); try(var s=q.executeQuery()) { while(s.next()) items.add(new ItemOperacion(s.getString(1),s.getString(2),s.getString(3),s.getString(4),s.getBigDecimal(5),s.getBigDecimal(6),s.getString(7),s.getString(8))); }
                 }
                 return new Operacion(id,Operacion.Modalidad.valueOf(r.getString(1)),new Documento(Documento.Tipo.valueOf(r.getString(2)),r.getString(3),r.getBoolean(4)),r.getString(5),r.getString(6),r.getBigDecimal(7),r.getBigDecimal(8),Operacion.Estado.valueOf(r.getString(9)),r.getTimestamp(10).toInstant(),items);
             }
@@ -176,9 +176,9 @@ public class VentaService {
             guardarSolicitud(solicitud,firma,operacion); return operacion;
         });
     }
-    private void guardarItem(UUID op,int posicion,ItemOperacion i) throws SQLException {
-        try(Connection c=unidad.getConnection();var p=c.prepareStatement("INSERT INTO venta_item(operacion,posicion,sku,almacen,descripcion,unidad,cantidad,precio,indicaciones) VALUES(?,?,?,?,?,?,?,?,?)")) {
-            p.setObject(1,op); p.setInt(2,posicion); p.setString(3,i.sku()); p.setString(4,i.almacen()); p.setString(5,i.descripcion()); p.setString(6,i.unidad()); p.setBigDecimal(7,i.cantidad()); p.setBigDecimal(8,i.precio()); p.setString(9,i.indicaciones()); p.executeUpdate();
+    private void guardarItem(UUID op,int posicion,ItemOperacion i,UUID turno) throws SQLException {
+        try(Connection c=unidad.getConnection();var p=c.prepareStatement("INSERT INTO venta_item(operacion,posicion,sku,almacen,descripcion,unidad,cantidad,precio,indicaciones,comision_unidad,motivo_sin_comision,turno_comision) VALUES(?,?,?,?,?,?,?,?,?,coalesce((SELECT (atributos->>'comision_unitaria_pen')::numeric FROM catalogo_variante WHERE sku=?),0),?,?)")) {
+            p.setObject(1,op); p.setInt(2,posicion); p.setString(3,i.sku()); p.setString(4,i.almacen()); p.setString(5,i.descripcion()); p.setString(6,i.unidad()); p.setBigDecimal(7,i.cantidad()); p.setBigDecimal(8,i.precio()); p.setString(9,i.indicaciones());p.setString(10,i.sku());p.setString(11,i.motivoSinComision());p.setObject(12,turno); p.executeUpdate();
         }
     }
     private void documento(UUID op,Documento doc) throws SQLException {

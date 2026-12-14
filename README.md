@@ -1,5 +1,9 @@
 # Cuadre y Stock
 
+> **Windows** · La descarga 1.0.2 RC1 sigue sin firma. Mantén la versión de trabajo hasta validar una distribución firmada. [Estado y guía de firma](docs/FIRMA-WINDOWS.md).
+
+> **Candidata 1.0.2 (PR 5)** · [Edición avanzada y límites](docs/CAMBIOS-102.md) · [Actualizar sin perder movimientos](docs/ACTUALIZAR.md) · [Instalación y cambios anteriores](docs/CAMBIOS-101.md)
+
 > Versión 1.0.0 preparada para su primera prueba en el equipo del negocio. La aceptación de los recorridos y la recuperación en ese equipo siguen pendientes.
 
 **Una aplicación de escritorio para organizar el inventario y el cuadre de caja de una tienda.**
@@ -17,6 +21,7 @@ La aplicación está pensada inicialmente para trabajar en un equipo Windows con
 - **Caja:** abre y cierra turnos, anota gastos y retiros, cuenta el efectivo y revisa por separado los medios digitales. El registro de sueldos es manual y está sujeto al efectivo esperado del turno.
 - **Devoluciones y cambios:** vincula una nota con la operación original y registra el importe acordado y el dinero que realmente entra o sale. Por ejemplo, si se reconoce S/ 90 de una venta de S/ 100, los S/ 10 no devueltos no se convierten automáticamente en ganancia.
 - **Reportes y copias:** exporta reportes diarios, semanales (lunes a sábado) o mensuales en Excel `.xls` y crea respaldos manuales para recuperarlos en otra base vacía.
+- **Consulta de inventario:** desde Reportes exporta el catálogo, los saldos de todos los almacenes y las listas a Excel. Es un archivo de consulta; para recuperar datos usa la copia de Respaldos.
 
 Los comprobantes sirven para **control interno**: la aplicación no emite comprobantes electrónicos a SUNAT ni comprueba pagos con el banco. El registro de sueldos no calcula planillas.
 
@@ -31,7 +36,7 @@ La aplicación permite registrar una venta aunque el stock figure en cero, sin g
 
 La versión incluye una herramienta opcional para preparar PostgreSQL. La instalación interactiva en un equipo limpio y la recuperación completa con una cuenta limitada aún deben probarse. Encontrarás el procedimiento y sus límites en [preparación de PostgreSQL](docs/ISSUE-1-MEJORAS.md#preparar-postgresql-en-windows).
 
-Si vas a actualizar una base existente, crea primero una copia y comprueba su restauración en una base distinta y vacía. Las versiones anteriores no deben conectarse a un esquema actualizado. Los respaldos son manuales; las copias y los reportes contienen información del negocio y la aplicación no los cifra.
+Para preparar la actualización desde una beta o la versión 1.0, conserva cada versión en su propia carpeta y sigue el [procedimiento de actualización y reversión](docs/ACTUALIZAR.md). Cierra los turnos, detén las escrituras y ensaya con una copia restaurada en otra base vacía del mismo servidor antes de decidir el cambio. El Excel de inventario es solo de consulta; para recuperar datos se necesita el respaldo manual de PostgreSQL. Las copias y los reportes contienen información del negocio y la aplicación no los cifra.
 
 ## Estado de la versión
 
@@ -48,7 +53,7 @@ Antes de considerar el uso real falta:
 - Definir gastos con documento, consulta comercial general paginada y cómo corregir compras confirmadas sin perder el historial.
 - Medir el comportamiento con el volumen real y preparar, en una etapa posterior, usuarios, sedes y conexiones seguras.
 
-Las imágenes de artículos siguen pendientes. El detalle de las mejoras está en [beta 0.1.6](docs/BETA-0.1.6.md) y [mejoras del issue 1](docs/ISSUE-1-MEJORAS.md); el seguimiento completo está en el [plan actual](docs/PLAN-ACTUAL.md) y las [condiciones de aceptación](docs/BETA-ACEPTACION.md).
+La candidata admite fotos de artículos. El detalle de las mejoras está en [beta 0.1.6](docs/BETA-0.1.6.md) y [mejoras del issue 1](docs/ISSUE-1-MEJORAS.md); el seguimiento completo está en el [plan actual](docs/PLAN-ACTUAL.md) y las [condiciones de aceptación](docs/BETA-ACEPTACION.md).
 
 ## Desarrollo
 
@@ -60,12 +65,15 @@ mvn test
 
 Las pruebas de integración se omiten si no se configura `STOCK_TEST_DB=true`. Utilizan una base desechable y crean y eliminan esquemas de prueba; la prueba de recuperación también necesita `STOCK_TEST_PGBIN`. Consulta [estado y operación](docs/ESTADO-Y-OPERACION.md) antes de ejecutarlas y conserva las credenciales fuera del repositorio.
 
-Después de ejecutar las pruebas, `tools/Construir-Version.ps1` prepara el paquete mediante Maven y un JDK con `jpackage`. El empaquetador no repite las pruebas.
+Después de ejecutar las pruebas, `tools/Construir-Version.ps1` prepara el paquete mediante Maven y un JDK con `jpackage`. El empaquetador requiere la huella del certificado para distribución. Para un ensayo interno usa `-SoloPruebasSinFirma`. [Guía de firma y verificación](docs/FIRMA-WINDOWS.md).
+
+El empaquetador también admite `-InstaladorPostgres` para incluir un instalador de EnterpriseDB con firma válida. La preparación detecta este archivo, pero la instalación completa en Windows limpio y la conservación de datos durante una actualización aún no están verificadas; esta opción por sí sola no satisface el asistente completo solicitado.
 
 ## Documentación
 
 - [Reportes y pago de sueldos](docs/REPORTES-Y-SUELDOS.md)
 - [Preparación de PostgreSQL y cuenta limitada](docs/PREPARACION-POSTGRESQL.md)
+- [Actualizar sin perder movimientos](docs/ACTUALIZAR.md)
 - [Copias manuales y recuperación](docs/RESPALDOS.md)
 - [Catálogo](docs/CATALOGO.md) · [Stock](docs/STOCK-CONSULTAS.md) · [Compras](docs/COMPRAS.md) · [Devoluciones y cambios](docs/DEVOLUCIONES-Y-CAMBIOS.md)
 - [Clases y responsabilidades](docs/CLASES.md) · [Pruebas y seguridad](README-PRUEBAS-SEGURIDAD.md)

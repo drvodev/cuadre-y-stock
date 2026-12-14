@@ -16,6 +16,44 @@ public final class ReporteService {
     private final DataSource ds;
     public ReporteService(DataSource ds) { this.ds=Objects.requireNonNull(ds); }
 
+    /** Archivo de consulta, no un respaldo restaurable. Se exportan todos los almacenes y artículos. */
+    public void exportarCatalogoStock(Path destino) throws Exception {
+        Objects.requireNonNull(destino);
+        if(!destino.getFileName().toString().toLowerCase(java.util.Locale.ROOT).endsWith(".xls"))
+            throw new IllegalArgumentException("El archivo debe terminar en .xls.");
+        Path archivo=destino.toAbsolutePath();
+        if(Files.exists(archivo))throw new IllegalArgumentException("El archivo ya existe; elige otro nombre.");
+        Path temporal=Files.createTempFile(archivo.getParent(),".inventario-",".tmp");
+        try {
+            try(Connection c=ds.getConnection(); HSSFWorkbook libro=new HSSFWorkbook()) {
+                c.setReadOnly(true);c.setTransactionIsolation(Connection.TRANSACTION_REPEATABLE_READ);c.setAutoCommit(false);
+                var notas=libro.createSheet("Información");
+                texto(notas,0,"Uso","Consulta de catálogo y stock actuales. No sirve para restaurar; usa Respaldos.");
+                texto(notas,1,"Privacidad","Contiene información del negocio. Guarda el archivo en un lugar protegido.");
+                notas.setColumnWidth(0,24*256);notas.setColumnWidth(1,100*256);
+                consulta(c,libro,"Catálogo","""
+                    SELECT sku AS "SKU",descripcion AS "Producto",categoria AS "Categoría",marca AS "Marca",
+                    presentacion AS "Presentación",tipo AS "Tipo",unidad AS "Unidad",permite_fraccion AS "Fraccionable",
+                    origen AS "Origen",contenido AS "Contenido",unidad_contenido AS "Unidad contenido",
+                    precio_venta AS "Precio",costo AS "Costo",activo AS "Activo",atributos::text AS "Atributos"
+                    FROM catalogo_variante ORDER BY sku
+                    """);
+                consulta(c,libro,"Stock","""
+                    SELECT s.sku AS "SKU",s.almacen AS "Almacén",s.fisico AS "Físico",s.reservado AS "Reservado",
+                    s.fisico-s.reservado AS "Disponible",m.cantidad AS "Mínimo"
+                    FROM stock_saldo s LEFT JOIN stock_minimo m ON m.sku=s.sku AND m.almacen=s.almacen
+                    ORDER BY s.sku,s.almacen
+                    """);
+                consulta(c,libro,"Listas","""
+                    SELECT lista AS "Lista",nombre AS "Nombre",activo AS "Activo" FROM catalogo_opcion ORDER BY lista,nombre
+                    """);
+                c.commit();
+                try(OutputStream out=Files.newOutputStream(temporal,StandardOpenOption.TRUNCATE_EXISTING)){libro.write(out);}
+            }
+            Files.move(temporal,archivo);
+        } finally {Files.deleteIfExists(temporal);}
+    }
+
     public void exportar(LocalDate inicio,LocalDate fin,Path destino) throws Exception {
         Objects.requireNonNull(inicio); Objects.requireNonNull(fin); Objects.requireNonNull(destino);
         if(fin.isBefore(inicio) || inicio.getYear()<1900 || fin.getYear()>9998)
@@ -39,11 +77,11 @@ public final class ReporteService {
                 consulta(c,libro,"Resumen", """
                     SELECT m.tipo AS "Tipo",m.fuente AS "Fuente",l.medio AS "Medio",sum(l.importe) AS "Importe"
                     FROM caja_movimiento m JOIN caja_turno t ON t.id=m.turno JOIN caja_linea l ON l.movimiento=m.id
-                    WHERE t.fecha_operativa BETWEEN ? AND ? GROUP BY m.tipo,m.fuente,l.medio
+                    WHERE m.anulada_version IS NULL AND t.fecha_operativa BETWEEN ? AND ? GROUP BY m.tipo,m.fuente,l.medio
                     UNION ALL
                     SELECT 'FLUJO NETO',m.fuente,l.medio,sum(CASE WHEN m.tipo IN ('COBRO','OTRO_INGRESO') THEN l.importe ELSE -l.importe END)
                     FROM caja_movimiento m JOIN caja_turno t ON t.id=m.turno JOIN caja_linea l ON l.movimiento=m.id
-                    WHERE t.fecha_operativa BETWEEN ? AND ? GROUP BY m.fuente,l.medio ORDER BY 1,2,3
+                    WHERE m.anulada_version IS NULL AND t.fecha_operativa BETWEEN ? AND ? GROUP BY m.fuente,l.medio ORDER BY 1,2,3
                     """,inicio,fin,inicio,fin);
                 consulta(c,libro,"Cuadres", """
                     WITH corte AS (SELECT ?::timestamptz AS hasta)
@@ -68,13 +106,14 @@ public final class ReporteService {
                     SELECT t.fecha_operativa AS "Fecha operativa",m.fecha AS "Fecha real",m.referencia AS "Referencia",o.tipo AS "Documento",o.numero AS "Número",l.medio AS "Medio",l.importe AS "Importe"
                     FROM caja_movimiento m JOIN caja_turno t ON t.id=m.turno JOIN caja_linea l ON l.movimiento=m.id
                     LEFT JOIN venta_solicitud s ON s.id=m.id LEFT JOIN venta_operacion o ON o.id=s.operacion
-                    WHERE t.fecha_operativa BETWEEN ? AND ? AND m.tipo='COBRO' ORDER BY t.fecha_operativa,m.fecha,m.id,l.medio
+                    WHERE m.anulada_version IS NULL AND t.fecha_operativa BETWEEN ? AND ? AND m.tipo='COBRO' ORDER BY t.fecha_operativa,m.fecha,m.id,l.medio
                     """,inicio,fin);
                 consulta(c,libro,"Egresos", """
                     SELECT t.fecha_operativa AS "Fecha operativa",m.fecha AS "Fecha real",m.tipo AS "Tipo",m.fuente AS "Fuente",m.referencia AS "Referencia",l.medio AS "Medio",l.importe AS "Importe"
                     FROM caja_movimiento m JOIN caja_turno t ON t.id=m.turno JOIN caja_linea l ON l.movimiento=m.id
-                    WHERE t.fecha_operativa BETWEEN ? AND ? AND m.tipo IN ('COMPRA','GASTO','DEVOLUCION','RETIRO') ORDER BY t.fecha_operativa,m.fecha,m.id,l.medio
+                    WHERE m.anulada_version IS NULL AND t.fecha_operativa BETWEEN ? AND ? AND m.tipo IN ('COMPRA','GASTO','DEVOLUCION','RETIRO') ORDER BY t.fecha_operativa,m.fecha,m.id,l.medio
                     """,inicio,fin);
+                consulta(c,libro,"Correcciones de caja","SELECT t.fecha_operativa,m.tipo,m.referencia,m.motivo_anulacion,l.medio,l.importe FROM caja_movimiento m JOIN caja_turno t ON t.id=m.turno JOIN caja_linea l ON l.movimiento=m.id WHERE m.anulada_version IS NOT NULL AND t.fecha_operativa BETWEEN ? AND ?",inicio,fin);
                 consulta(c,libro,"Stock", """
                     SELECT fecha AS "Fecha",sku AS "SKU",almacen AS "Almacén",tipo AS "Tipo",cantidad_solicitada AS "Solicitado",cambio_fisico AS "Cambio físico",fisico_posterior AS "Físico posterior",reservado_posterior AS "Reservado posterior",referencia AS "Referencia",motivo AS "Motivo"
                     FROM stock_movimiento WHERE fecha>=? AND fecha<? ORDER BY fecha,secuencia

@@ -43,12 +43,31 @@ class RespaldoPostgresTest {
             caja.cerrar(UUID.randomUUID(),turno,caja.consultar(turno).turno().version(),new BigDecimal("120"),"Prueba","");
             var servicio=new RespaldoService(host,puerto,base,usuario,clave,esquema,Path.of(System.getenv("STOCK_TEST_PGBIN")));
             assertThrows(IllegalArgumentException.class,()->new RespaldoService("servidor-remoto","5432","postgres",usuario,clave,esquema,Path.of(System.getenv("STOCK_TEST_PGBIN"))));
+            // Reproducir el esquema 15 del negocio con operaciones existentes.
+            try(var c=ds.getConnection();var s=c.createStatement()){
+                s.execute("DROP TRIGGER reservar_correccion ON catalogo_variante");
+                s.execute("DROP FUNCTION validar_codigo_vigente(),validar_minimo_entero() CASCADE");
+                s.execute("ALTER TABLE catalogo_historial DROP COLUMN motivo_avanzado,DROP COLUMN usuario_bd");
+                s.execute("ALTER TABLE stock_movimiento DROP COLUMN sku_original");
+                for(String tabla:List.of("stock_movimiento","stock_minimo"))
+                    s.execute("ALTER TABLE "+tabla+" DROP CONSTRAINT "+tabla+"_sku_almacen_fkey, ADD FOREIGN KEY(sku,almacen) REFERENCES stock_saldo(sku,almacen)");
+                s.execute("DROP TABLE catalogo_imagen,factura_sede");
+                s.execute("ALTER TABLE venta_item DROP COLUMN comision_unidad,DROP COLUMN motivo_sin_comision,DROP COLUMN turno_comision");
+                s.execute("ALTER TABLE caja_movimiento DROP COLUMN anulada_version,DROP COLUMN motivo_anulacion");
+                s.execute("DELETE FROM app_migracion WHERE version>=16");
+            }
             var archivo=servicio.crear(carpeta);assertTrue(Files.size(archivo)>0);
             var otra=servicio.crear(carpeta);assertNotEquals(archivo,otra);
             assertThrows(IllegalArgumentException.class,()->servicio.restaurar(archivo,base));
             assertThrows(IllegalArgumentException.class,()->servicio.restaurar(archivo,"template1"));
             servicio.restaurar(archivo,destino);
             var copia=new PGSimpleDataSource();copia.setURL("jdbc:postgresql://"+host+":"+puerto+"/"+destino);copia.setUser(usuario);copia.setPassword(clave);copia.setCurrentSchema(esquema);
+            String url="jdbc:postgresql://"+host+":"+puerto+"/"+destino;
+            assertThrows(com.surquillo.inventariocaja.configuracion.PreparacionBeta.RequiereCopia.class,
+                ()->com.surquillo.inventariocaja.configuracion.PreparacionBeta.preparar(url,usuario,clave,esquema));
+            assertThrows(java.io.IOException.class,()->com.surquillo.inventariocaja.configuracion.PreparacionBeta.preparar(url,usuario,clave,esquema,carpeta,carpeta));
+            com.surquillo.inventariocaja.configuracion.PreparacionBeta.preparar(url,usuario,clave,esquema,carpeta,Path.of(System.getenv("STOCK_TEST_PGBIN")));
+            try(var archivos=Files.list(carpeta)){assertEquals(3,archivos.count());}
             MigracionesPostgres.aplicar(copia);
             assertEquals("Artículo ficticio",new CatalogoService(new ProductoPostgresRepository(copia)).buscarSku("DEMO").orElseThrow().descripcion());
             var saldo=new StockPostgresRepository(copia).buscar(new ClaveStock("DEMO","Surquillo")).orElseThrow();

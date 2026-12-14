@@ -62,7 +62,7 @@ public final class CorreccionVentaService {
             if(importe.compareTo(valorOriginal)>0)throw new ValidacionException("El importe reconocido supera el valor original de lo devuelto");
             UUID reemplazo=tipo==CorreccionVenta.Tipo.CAMBIO?derivar(correccion,"reemplazo"):null;
             Instant fecha=reloj.instant().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
-            if(reemplazo!=null)guardarReemplazo(reemplazo,op,nuevoDocumento,nuevos,totalNuevo,fecha);
+            if(reemplazo!=null)guardarReemplazo(reemplazo,op,nuevoDocumento,nuevos,totalNuevo,fecha,turno);
             String referencia=(tipo==CorreccionVenta.Tipo.CAMBIO?"Cambio ":"Devolución ")+nota+" · "+op.documento().numero()+": "+razon;
             if(diferencia.signum()>0)caja.cobrar(solicitud,turno,diferencia,medios,entregado,referencia);
             else if(diferencia.signum()<0)caja.registrar(solicitud,turno,MovimientoCaja.Tipo.DEVOLUCION,MovimientoCaja.Fuente.CAJA,medios,referencia);
@@ -137,14 +137,14 @@ public final class CorreccionVentaService {
         try(var c=unidad.getConnection();var p=c.prepareStatement(sql)){p.setObject(1,original);try(var r=p.executeQuery()){var resultado=new HashMap<Integer,BigDecimal>();while(r.next())resultado.put(r.getInt(1),r.getBigDecimal(2));return resultado;}}
         catch(SQLException e){throw new PersistenciaException("No se pudieron consultar las cantidades devueltas",e);}
     }
-    private void guardarReemplazo(UUID id,Operacion original,Documento doc,List<ItemOperacion> items,BigDecimal total,Instant fecha)throws SQLException {
+    private void guardarReemplazo(UUID id,Operacion original,Documento doc,List<ItemOperacion> items,BigDecimal total,Instant fecha,UUID turno)throws SQLException {
         try(var c=unidad.getConnection();var p=c.prepareStatement("INSERT INTO venta_operacion(id,modalidad,tipo,numero,manual,cliente,contacto,total,abonado,estado,fecha) VALUES(?,'VENTA',?,?,?,?,?,?,?,'ENTREGADA',?)")){
             p.setObject(1,id);p.setString(2,doc.tipo().name());p.setString(3,doc.numero());p.setBoolean(4,doc.manual());p.setString(5,original.cliente());p.setString(6,original.contacto());p.setBigDecimal(7,total);p.setBigDecimal(8,total);p.setTimestamp(9,Timestamp.from(fecha));p.executeUpdate();
             try(var q=c.prepareStatement("INSERT INTO venta_documento(operacion,tipo,numero,manual) VALUES(?,?,?,?)")){
                 q.setObject(1,id);q.setString(2,doc.tipo().name());q.setString(3,doc.numero());q.setBoolean(4,doc.manual());q.executeUpdate();
             }
-            try(var q=c.prepareStatement("INSERT INTO venta_item(operacion,posicion,sku,almacen,descripcion,unidad,cantidad,precio,indicaciones) VALUES(?,?,?,?,?,?,?,?,?)")){
-                for(int i=0;i<items.size();i++){var item=items.get(i);q.setObject(1,id);q.setInt(2,i);q.setString(3,item.sku());q.setString(4,item.almacen());q.setString(5,item.descripcion());q.setString(6,item.unidad());q.setBigDecimal(7,item.cantidad());q.setBigDecimal(8,item.precio());q.setString(9,item.indicaciones());q.addBatch();}q.executeBatch();
+            try(var q=c.prepareStatement("INSERT INTO venta_item(operacion,posicion,sku,almacen,descripcion,unidad,cantidad,precio,indicaciones,comision_unidad,turno_comision) VALUES(?,?,?,?,?,?,?,?,?,coalesce((SELECT (atributos->>'comision_unitaria_pen')::numeric FROM catalogo_variante WHERE sku=?),0),?)")){
+                for(int i=0;i<items.size();i++){var item=items.get(i);q.setObject(1,id);q.setInt(2,i);q.setString(3,item.sku());q.setString(4,item.almacen());q.setString(5,item.descripcion());q.setString(6,item.unidad());q.setBigDecimal(7,item.cantidad());q.setBigDecimal(8,item.precio());q.setString(9,item.indicaciones());q.setString(10,item.sku());q.setObject(11,turno);q.addBatch();}q.executeBatch();
             }
         }
     }

@@ -3,8 +3,12 @@ package com.surquillo.inventariocaja.modelo.caja;
 import java.math.*;
 import com.surquillo.inventariocaja.excepcion.ValidacionException;
 public record ItemOperacion(String sku,String almacen,String descripcion,String unidad,
-                            BigDecimal cantidad,BigDecimal precio,String indicaciones) {
+                            BigDecimal cantidad,BigDecimal precio,String indicaciones,String motivoSinComision) {
+    public ItemOperacion(String sku,String almacen,String descripcion,String unidad,BigDecimal cantidad,BigDecimal precio,String indicaciones){
+        this(sku,almacen,descripcion,unidad,cantidad,precio,indicaciones,"");
+    }
     public ItemOperacion {
+        motivoSinComision=motivoSinComision==null?"":motivoSinComision.strip();
         sku=sku==null?"":sku.strip().toUpperCase(java.util.Locale.ROOT);
         almacen=almacen==null?"":almacen.strip(); descripcion=descripcion==null?"":descripcion.strip();
         unidad=unidad==null||unidad.isBlank()?"unidad":unidad.strip(); indicaciones=indicaciones==null?"":indicaciones.strip();

@@ -18,7 +18,9 @@ public class VentaView {
     private final Label total=new Label("Total S/ 0,00");
     private final TextField buscarProducto=Ui.campo("Buscar nombre o SKU");
     private final ComboBox<com.surquillo.inventariocaja.repositorio.ListaStockRepository.Articulo> productos=new ComboBox<>();
-    private final PagosForm pagos=new PagosForm();
+    private final PagosForm pagos=new PagosForm(true,true);
+    private final CheckBox excluir=new CheckBox("Desactivar comisión de este ítem");
+    private final TextField motivo=Ui.campo("Motivo, p. ej. remate");
     private UUID solicitud=UUID.randomUUID(),operacion=UUID.randomUUID();
     private Map<Integer,BigDecimal> aceptadas;
     private String sugerenciaActual;
@@ -50,6 +52,8 @@ public class VentaView {
         form.addRow(1,new Label("Descripción"),descripcion,new Label("Unidad"),unidad);
         form.addRow(2,new Label("Cantidad"),cantidad,new Label("Precio"),precio);
         form.addRow(3,new Label("Indicaciones"),indicaciones);
+        motivo.disableProperty().bind(excluir.selectedProperty().not());
+        form.addRow(4,excluir,motivo);
         return Ui.desplazar(Ui.panel(new Label("Nueva venta o separación"),new HBox(10,modo,documento,prefijo,Ui.boton("Sugerir número",()->{sugerenciaActual=sesion.ventas.sugerirNumero(documento.getValue(),prefijo.getText()).orElseThrow(()->new IllegalArgumentException("Ingresa el primer número manualmente"));numero.setText(sugerenciaActual);})),numero,cliente,contacto,new FlowPane(8,8,buscarProducto,Ui.boton("Buscar productos",this::buscarProductos),productos),form,new HBox(10,Ui.boton("Añadir ítem",this::agregar),Ui.boton("Quitar seleccionado",()->{items.getItems().remove(items.getSelectionModel().getSelectedItem());aceptadas=null;actualizar();})),items,total,new Label("Pagos aplicados · en separación registra solo el abono de este momento"),pagos,new HBox(10,Ui.boton("Confirmar operación",this::confirmar),Ui.boton("Nueva operación",()->{if(Ui.confirmar("¿Limpiar el formulario? Si hubo un error de conexión, revisa primero Operaciones para comprobar si se guardó."))limpiar();}))));
     }
     private void buscarProductos() {
@@ -64,7 +68,9 @@ public class VentaView {
         if(!v.activo())throw new IllegalArgumentException("El artículo está inactivo");sku.setText(v.sku());descripcion.setText(v.descripcion());unidad.setText(v.unidad());precio.setText(v.precioVenta()==null?"":v.precioVenta().toPlainString());
     }
     private void agregar() {
-        items.getItems().add(new ItemOperacion(sku.getText(),almacen.getText(),descripcion.getText(),unidad.getText(),Ui.numero(cantidad.getText()),Ui.numero(precio.getText()),indicaciones.getText()));
+        if(excluir.isSelected() && motivo.getText().isBlank())throw new IllegalArgumentException("Indica el motivo para desactivar la comisión");
+        items.getItems().add(new ItemOperacion(sku.getText(),almacen.getText(),descripcion.getText(),unidad.getText(),Ui.numero(cantidad.getText()),Ui.numero(precio.getText()),indicaciones.getText(),excluir.isSelected()?motivo.getText():""));
+        excluir.setSelected(false);motivo.clear();
         sku.clear();descripcion.clear();precio.clear();indicaciones.clear();cantidad.setText("1");aceptadas=null;actualizar();
     }
     private void actualizar(){total.setText("Total S/ "+items.getItems().stream().map(ItemOperacion::total).reduce(new BigDecimal("0.00"),BigDecimal::add).toPlainString());}
@@ -88,5 +94,5 @@ public class VentaView {
         sesion.ventas.registrar(solicitud,operacion,turno,modo.getValue(),new Documento(documento.getValue(),numero.getText(),!numero.getText().equals(sugerenciaActual)),cliente.getText(),contacto.getText(),List.copyOf(items.getItems()),importes,recibido,aceptadas==null?Map.of():aceptadas);
         String guardado=numero.getText();var vuelto=recibido.subtract(importes.getOrDefault(MedioPago.EFECTIVO,BigDecimal.ZERO));limpiar();Ui.informar("Operación "+guardado+" guardada. Vuelto S/ "+vuelto.toPlainString()+". Puedes consultarla en Operaciones.");
     }
-    private void limpiar(){items.getItems().clear();numero.setText(documento.getValue().prefijo());cliente.clear();contacto.clear();pagos.limpiar();aceptadas=null;sugerenciaActual=null;solicitud=UUID.randomUUID();operacion=UUID.randomUUID();actualizar();}
+    private void limpiar(){excluir.setSelected(false);motivo.clear();items.getItems().clear();numero.setText(documento.getValue().prefijo());cliente.clear();contacto.clear();pagos.limpiar();aceptadas=null;sugerenciaActual=null;solicitud=UUID.randomUUID();operacion=UUID.randomUUID();actualizar();}
 }

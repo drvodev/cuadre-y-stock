@@ -4,7 +4,7 @@ Actualización: 12 de noviembre de 2026. La beta ejecutable 0.1.2 publicada se c
 
 ## Funciones y reglas
 
-- Artículos con SKU único, descripción, categoría, marca, presentación, modelo/tipo, unidad, origen, contenido descriptivo, costo y precio sugerido opcionales. La unidad y la precisión de existencias siguen protegidas al editar.
+- Artículos con SKU único, descripción, categoría, marca, presentación, modelo/tipo, unidad, origen, contenido descriptivo, costo y precio sugerido opcionales. El SKU, la unidad y las fracciones se corrigen desde [Edición avanzada](CAMBIOS-102.md), con motivo, dos confirmaciones y registro de los cambios.
 - Categorías, marcas, unidades y presentaciones se administran independientemente: crear, renombrar, desactivar y reactivar. Una categoría puede existir antes de tener artículos.
 - Los nombres de una misma lista no se duplican por mayúsculas ni espacios repetidos. Una opción inactiva conserva su nombre reservado; se reactiva editando esa misma opción. Cada edición comprueba la versión vigente.
 - Las listas ofrecen sugerencias. Los artículos conservan sus textos: renombrar una opción no reasigna automáticamente artículos existentes ni altera documentos anteriores. Para mover un artículo a otra categoría, se edita su categoría. No se convierten bolsas en cajas ni unidades en metraje.

@@ -26,10 +26,16 @@ En el repositorio el archivo está en `tools/`. El instalador es opcional y solo
 
 ## Pendiente
 
-- Prueba manual del instalador gráfico de PostgreSQL en una instalación limpia y de la recuperación con permisos limitados. El instalador debe ser descargado por el usuario desde la página oficial de PostgreSQL; la aplicación no incorpora ni descarga un binario de instalación. En un servidor PostgreSQL aislado se verificaron la creación de una base nueva y la conservación de datos al repetir el asistente; el modo remoto se verificó sin cambios locales.
-- Imágenes de artículos, señaladas como prioridad baja en el issue.
+- Exportación de consulta: Reportes permite guardar catálogo, saldos de todos los almacenes y listas en un Excel `.xls`. Preserva los SKU como texto y no sobrescribe archivos. No es un archivo restaurable; el respaldo completo existente requiere `pg_dump` y se recupera en otra base vacía. La candidata solicita una copia antes de migrar y compara el historial de versiones y sus hashes.
+- Distribución: el empaquetador admite incorporar un instalador PostgreSQL firmado mediante `-InstaladorPostgres`. El asistente de preparación detecta el archivo incluido. Instalar.ps1 prepara una base y un usuario limitado en instalaciones nuevas. Falta probarlo en Windows limpio. El paquete 1.0.0 publicado no incluye PostgreSQL.
+- Prueba manual del instalador gráfico de PostgreSQL en una instalación limpia y de la recuperación con permisos limitados. En la versión 1.0.0 publicada, el instalador debe obtenerse por separado. En un servidor PostgreSQL aislado se verificaron la creación de una base nueva y la conservación de datos al repetir el asistente; el modo remoto se verificó sin cambios locales.
+- Fotos, comisiones y cambios de caja descritos en [Cambios](CAMBIOS-101.md).
 - Revisión manual de las pantallas y aceptación en el equipo de trabajo. Las pruebas automatizadas no sustituyen esa revisión.
 
 La copia manual y la recuperación en una base diferente siguen siendo los procedimientos previos a cualquier actualización con datos reales.
 
 La suite definitiva de Maven para 0.1.6 ejecutó 127 pruebas sin fallos ni omisiones con PostgreSQL aislado. Los resultados no acreditan el funcionamiento visual ni la ejecución del instalador interactivo en el equipo del negocio. La revisión independiente del agente de pruebas y sus límites están descritos en BETA-0.1.6.md.
+
+## Actualización candidata 1.0.1
+
+Para pasar desde una beta o 1.0, conservar ambas versiones en carpetas separadas y seguir [Actualizar sin perder movimientos](ACTUALIZAR.md). Cerrar turnos y detener escrituras antes de la copia; restaurarla con la versión anterior en otra base vacía del mismo servidor y ensayar la nueva versión usando el esquema original. Si hubo movimientos después de la copia de ensayo, repetir la prueba desde una copia final. El Excel de inventario es solo de consulta y no reemplaza el respaldo. La candidata PR 5 aún requiere verificación; no se afirma su resultado aquí.
