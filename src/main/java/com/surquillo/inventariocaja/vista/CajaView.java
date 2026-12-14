@@ -19,7 +19,9 @@ public class CajaView {
     private final ComboBox<Turno> turnos=new ComboBox<>();
     private final Label resumen=new Label("Abre un turno para comenzar");
     private final Label ingresosResumen=new Label();
-    private record Fila(LibroCajaRepository.Documento documento, String comprobante, String descripcion, String pago, String ganancia) {}
+    private final TextArea comisiones=new TextArea();
+    public java.util.function.Consumer<UUID> corregirVenta;
+    private record Fila(UUID movimiento,LibroCajaRepository.Documento documento, String comprobante, String descripcion, String pago, String ganancia) {}
     private final TableView<Fila> libro = new TableView<>();
     private final LibroCajaRepository documentos;
     private final Label cierreGuardado = new Label();
@@ -69,10 +71,12 @@ public class CajaView {
         var acciones = new FlowPane(8, 8);
         if (nuevaVenta != null) acciones.getChildren().add(Ui.boton("Registrar venta", nuevaVenta));
         if (registrarAbono != null) acciones.getChildren().add(Ui.boton("Registrar abono", registrarAbono));
-        acciones.getChildren().add(editar);
+        acciones.getChildren().addAll(editar,Ui.boton("Corregir apunte",this::corregir));
+        comisiones.setEditable(false);comisiones.setPrefRowCount(5);
         var raiz = Ui.panel(titulo, new FlowPane(8, 8, turnos, Ui.boton("Actualizar turno", this::cargarTurnos)),
-                abrirTurno, resumen, ingresosResumen, libro, acciones, tienda, personal, otros, conteo, cierreGuardado);
+                abrirTurno, resumen, ingresosResumen, libro, acciones, seccion("Comisiones por producto",comisiones), tienda, personal, otros, conteo, cierreGuardado);
         cargarTurnos();
+        if(mostrado==null)turnos.getItems().stream().filter(t->t.cerrado() && t.caja().equals(caja.getText())).findFirst().ifPresent(this::sugerir);
         return Ui.desplazar(raiz);
     }
     private static TitledPane seccion(String titulo, Node contenido) {
@@ -169,6 +173,19 @@ public class CajaView {
         } finally { cargando = false; }
         refrescar();
     }
+    private void sugerir(Turno t){
+        fecha.setValue(t.fechaOperativa().plusDays(1));fondo.setText(t.fondoInicial().toPlainString());caja.setText(t.caja());
+    }
+    private void corregir(){
+        var fila=libro.getSelectionModel().getSelectedItem();
+        if(fila==null || mostrado==null || mostrado.turno().cerrado())throw new IllegalArgumentException("Selecciona un apunte de un turno abierto.");
+        if(fila.documento()!=null){corregirVenta.accept(fila.documento().id());return;}
+        var dialogo=new TextInputDialog();dialogo.setHeaderText("Motivo de corrección de "+fila.descripcion());
+        var motivo=Ui.tema(dialogo).showAndWait();if(motivo.isEmpty())return;
+        if(!Ui.confirmar("¿Anular "+fila.descripcion()+" · "+fila.pago()+"?") || !Ui.confirmar("¿Confirmas la anulación definitiva? El motivo quedará registrado."))return;
+        new com.surquillo.inventariocaja.repositorio.RevisionTurno(sesion.ds).anularManual(mostrado.turno().id(),mostrado.turno().version(),fila.movimiento(),motivo.get());
+        refrescar();
+    }
     private void abrir() {
         sesion.caja.abrir(aperturaId,turnoNuevo,caja.getText(),fecha.getValue(),nombre.getText(),Ui.numero(fondo.getText()));sesion.turno.set(turnoNuevo);aperturaId=UUID.randomUUID();turnoNuevo=UUID.randomUUID();cargarTurnos();refrescar();
     }
@@ -182,9 +199,10 @@ public class CajaView {
         abrirTurno.setExpanded(mostrado == null);
         cierreGuardado.setText("");
         if (mostrado == null) {
-            libro.getItems().clear(); ingresosResumen.setText(""); resumen.setText("Abre un turno o selecciona uno anterior."); return;
+            comisiones.clear();libro.getItems().clear(); ingresosResumen.setText(""); resumen.setText("Abre un turno o selecciona uno anterior."); return;
         }
         var t = mostrado.turno();
+        comisiones.setText(new com.surquillo.inventariocaja.repositorio.RevisionTurno(sesion.ds).comisiones(t.id()));
         var efectivo = t.fondoInicial().add(sesion.caja.flujo(mostrado).get(MedioPago.EFECTIVO));
         resumen.setText((abierto ? "Turno abierto" : "Turno cerrado") + "   ·   Efectivo esperado   S/ " + efectivo.toPlainString());
         var ingresos=sesion.caja.ingresos(mostrado);
@@ -215,7 +233,7 @@ public class CajaView {
             if (doc != null && !m.ingreso()) descripcion = m.referencia() + "\n" + descripcion;
             String ganancia = "—";
             if (doc != null && vistos.add(doc.id())) ganancia = doc.ganancia() == null ? "Por definir" : "S/ " + doc.ganancia().toPlainString();
-            filas.add(new Fila(doc, comprobante, descripcion, pago, ganancia));
+            filas.add(new Fila(m.id(),doc, comprobante, descripcion, pago, ganancia));
         }
         libro.getItems().setAll(filas);
         if (mostrado.cierre() != null) {
@@ -232,10 +250,12 @@ public class CajaView {
         var verificados=new EnumMap<MedioPago,VerificacionMedio>(MedioPago.class);
         digitales.forEach((medio,campos)->{if(campos.stream().anyMatch(c->!c.getText().isBlank()))verificados.put(medio,new VerificacionMedio(valor(campos.get(0)),valor(campos.get(1)),valor(campos.get(2)),valor(campos.get(3))));});
         if(!Ui.confirmar("¿Confirmar el cierre? Los movimientos y el conteo de este turno quedarán bloqueados."))return;
-        sesion.caja.cerrar(cierreId,mostrado.turno().id(),mostrado.turno().version(),Ui.numero(contado.getText()),firma.getText(),nota.getText(),verificados);cierreId=UUID.randomUUID();cargarTurnos();refrescar();Ui.informar("Caja cerrada correctamente.");
+        sesion.caja.cerrar(cierreId,mostrado.turno().id(),mostrado.turno().version(),Ui.numero(contado.getText()),firma.getText(),nota.getText(),verificados);cierreId=UUID.randomUUID();cargarTurnos();refrescar();sugerir(mostrado.turno());abrirTurno.setExpanded(true);Ui.informar("Caja cerrada correctamente.");
     }
     private static String etiqueta(MedioPago medio) {
         String nombre = medio.name().toLowerCase(Locale.ROOT);
+        if(medio==MedioPago.TRANSFERENCIA)return "Transferencia / Depósito (agrupado)";
+        if(medio==MedioPago.YAPE)return "Yape / Plin (agrupado)";
         if (nombre.equals("deposito")) return "Depósito";
         return Character.toUpperCase(nombre.charAt(0)) + nombre.substring(1);
     }

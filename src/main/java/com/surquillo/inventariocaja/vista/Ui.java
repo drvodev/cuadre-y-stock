@@ -31,7 +31,8 @@ public final class Ui {
     public static Button boton(String texto,Runnable tarea) { var b=new Button(texto); b.setOnAction(e->accion(tarea)); return b; }
     public static VBox panel(javafx.scene.Node... nodos) { var v=new VBox(12,nodos); v.setPadding(new Insets(18)); return v; }
     public static ScrollPane desplazar(javafx.scene.Node nodo) { var p=new ScrollPane(nodo); p.setFitToWidth(true); return p; }
+    public static String formato(Object valor){return valor instanceof BigDecimal n?n.toPlainString():String.valueOf(valor);}
     public static <T> TableColumn<T,String> columna(String titulo,Function<T,Object> lector,double ancho) {
-        var c=new TableColumn<T,String>(titulo); c.setCellValueFactory(d->new ReadOnlyStringWrapper(String.valueOf(lector.apply(d.getValue())))); c.setPrefWidth(ancho); return c;
+        var c=new TableColumn<T,String>(titulo); c.setCellValueFactory(d->new ReadOnlyStringWrapper(formato(lector.apply(d.getValue())))); c.setPrefWidth(ancho); return c;
     }
 }

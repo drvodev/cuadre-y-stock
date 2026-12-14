@@ -47,6 +47,29 @@ public final class RespaldoService {
     private void validarArchivo(Path archivo)throws IOException,InterruptedException {
         if(archivo==null||!Files.isRegularFile(archivo)||Files.size(archivo)==0)throw new IllegalArgumentException("El archivo de respaldo no existe o está vacío");
         ejecutar("pg_restore",List.of("--list",archivo.toAbsolutePath().toString()));
+        Path datos=Files.createTempFile("cuadre-version-", ".sql");
+        try {
+            ejecutar("pg_restore",List.of("--data-only","--table=app_migracion","--file="+datos,archivo.toAbsolutePath().toString()));
+            var versiones=new HashSet<Integer>();
+            int version=0;
+            boolean filas=false;
+            try(var lector=Files.newBufferedReader(datos)){
+                for(String linea;(linea=lector.readLine())!=null;){
+                    if(linea.startsWith("COPY ") && linea.contains(".app_migracion (")){filas=true;continue;}
+                    if(linea.equals("\\.")){filas=false;continue;}
+                    if(!filas)continue;
+                    var campos=linea.split("\\t");
+                    if(campos.length!=3 || !campos[0].matches("[1-9][0-9]{0,3}") || !campos[1].matches("[a-f0-9]{64}"))
+                        throw new IOException("Historial de migraciones inválido");
+                    int numero=Integer.parseInt(campos[0]);
+                    if(!versiones.add(numero) || !com.surquillo.inventariocaja.configuracion.MigracionesPostgres.coincide(numero,campos[1]))
+                        throw new IOException("Migración desconocida o incompatible");
+                    version=Math.max(version,numero);
+                }
+            }
+            if(version==0 || versiones.size()!=version || version>com.surquillo.inventariocaja.configuracion.MigracionesPostgres.ultimaVersion())
+                throw new IOException("Versión de respaldo incompatible");
+        } finally {Files.deleteIfExists(datos);}
     }
     private void ejecutar(String programa,List<String> argumentos)throws IOException,InterruptedException {
         Path ejecutable=binarios.resolve(programa+(System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("win")?".exe":""));

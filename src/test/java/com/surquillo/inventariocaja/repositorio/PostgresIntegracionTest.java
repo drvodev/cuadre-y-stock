@@ -47,6 +47,45 @@ class PostgresIntegracionTest {
         if (!esquema.matches("prueba_[a-f0-9]{32}")) throw new IllegalStateException("Esquema de prueba inválido");
         try (Connection c=ds.getConnection(); var s=c.createStatement()) { s.execute("DROP SCHEMA IF EXISTS "+esquema+" CASCADE"); }
     }
+    @Test void fotoReemplazableSinPerderCambiosConcurrentes(@org.junit.jupiter.api.io.TempDir java.nio.file.Path carpeta)throws Exception{
+        var cat=new CatalogoService(new ProductoPostgresRepository(ds));
+        cat.crear(new Variante("FOTO","Demo","A","","","","unidad",false,Variante.Origen.COMPRADO,null,"",n("10"),null,true,0));
+        var fotos=new ImagenArticuloService(ds);
+        var archivo=carpeta.resolve("foto.png");
+        java.nio.file.Files.writeString(archivo,"inválida");
+        assertThrows(java.io.IOException.class,()->fotos.guardar("FOTO",0,archivo));
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(2,2,1),"png",archivo.toFile());
+        fotos.guardar("FOTO",0,archivo);
+        assertArrayEquals(java.nio.file.Files.readAllBytes(archivo),fotos.leer("FOTO").datos());
+        fotos.guardar("FOTO",1,archivo);
+        assertThrows(IllegalArgumentException.class,()->fotos.guardar("FOTO",1,archivo));
+        assertEquals(2,fotos.leer("FOTO").version());
+    }
+    @Test void comisionCongeladaYAnulacionManual() throws Exception {
+        var caja=new CajaService(new TurnoPostgresRepository(ds),Clock.systemUTC());
+        var turno=UUID.randomUUID();var gasto=UUID.randomUUID();
+        caja.abrir(UUID.randomUUID(),turno,"Demo",java.time.LocalDate.now(),"Prueba",n("100"));
+        var estado=caja.pagarSueldo(gasto,turno,"Demo","",n("10"));
+        var revision=new RevisionTurno(ds);
+        revision.anularManual(turno,estado.turno().version(),gasto,"Duplicado");
+        igual("100",caja.efectivoEsperado(turno));
+        assertThrows(IllegalArgumentException.class,()->revision.anularManual(turno,estado.turno().version(),gasto,"Otra vez"));
+        var cat=new CatalogoService(new ProductoPostgresRepository(ds));
+        cat.crear(new Variante("D","Demo","A","","","","unidad",false,Variante.Origen.COMPRADO,null,"",n("10"),null,true,0,java.util.Map.of("comision_unitaria_pen","2")));
+        var venta=new VentaService(ds,Clock.systemUTC());
+        var op=UUID.randomUUID();
+        var item=new ItemOperacion("D","Surquillo","Demo","unidad",n("20"),n("10"),"");
+        assertEquals("20",com.surquillo.inventariocaja.vista.Ui.formato(item.cantidad()));
+        var pagos=java.util.Map.of(MedioPago.EFECTIVO,n("210"));
+        venta.registrar(UUID.randomUUID(),op,turno,Operacion.Modalidad.VENTA,new Documento(Documento.Tipo.BOLETA,"B1",true),"","",
+            java.util.List.of(item,new ItemOperacion("D","Surquillo","Demo","unidad",n("1"),n("10"),"","Remate")),pagos,n("210"),java.util.Map.of());
+        try(var c=ds.getConnection();var s=c.createStatement()){s.execute("UPDATE catalogo_variante SET atributos='{}'");}
+        assertTrue(revision.comisiones(turno).contains("Remate"));
+        assertTrue(revision.comisiones(turno).contains("Total S/ 40.00"));
+        venta.anular(UUID.randomUUID(),op,turno,"Error",pagos,java.util.Set.of());
+        assertEquals("Total S/ 0.00",revision.comisiones(turno));
+        igual("100",caja.efectivoEsperado(turno));
+    }
     @Test void persisteCatalogoStockReservasYReintentos() {
         var catalogo=new CatalogoService(new ProductoPostgresRepository(ds));
         var producto=new Variante("sku-001","Bolsa","Material","Marca","25 kg","Gris","bolsa",false,

@@ -58,7 +58,7 @@ public class StockView {
         raiz.setPadding(new Insets(16)); VBox.setVgrow(movimientos,Priority.ALWAYS); return raiz;
     }
     public void seleccionar(String codigo,String ubicacion) {
-        sku.setText(codigo);almacen.setText(ubicacion);ejecutar(this::actualizar);
+        cantidad.clear();minimo.clear();sku.setText(codigo);almacen.setText(ubicacion);ejecutar(this::actualizar);
     }
     private void entrada(MovimientoStock.Tipo tipo) {
         var referencia=new TextInputDialog(); referencia.setTitle("Entrada de stock"); referencia.setHeaderText("Referencia de la entrada (opcional)");

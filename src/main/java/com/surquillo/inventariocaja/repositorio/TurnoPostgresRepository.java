@@ -75,8 +75,8 @@ public class TurnoPostgresRepository implements TurnoRepository {
     }
     private List<MovimientoCaja> movimientos(Connection c,UUID turno,long version) throws SQLException {
         List<MovimientoCaja> lista=new ArrayList<>();
-        try(var p=c.prepareStatement("SELECT id,fecha,tipo,fuente,referencia FROM caja_movimiento WHERE turno=? AND version<=? ORDER BY version")) {
-            p.setObject(1,turno); p.setLong(2,version);
+        try(var p=c.prepareStatement("SELECT id,fecha,tipo,fuente,referencia FROM caja_movimiento WHERE turno=? AND version<=? AND (anulada_version IS NULL OR anulada_version>?) ORDER BY version")) {
+            p.setObject(1,turno); p.setLong(2,version);p.setLong(3,version);
             try(var r=p.executeQuery()) { while(r.next()) {
                 UUID id=r.getObject(1,UUID.class); Map<MedioPago,BigDecimal> lineas=new EnumMap<>(MedioPago.class);
                 try(var q=c.prepareStatement("SELECT medio,importe FROM caja_linea WHERE movimiento=?")) {

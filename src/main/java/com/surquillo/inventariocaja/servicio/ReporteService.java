@@ -77,11 +77,11 @@ public final class ReporteService {
                 consulta(c,libro,"Resumen", """
                     SELECT m.tipo AS "Tipo",m.fuente AS "Fuente",l.medio AS "Medio",sum(l.importe) AS "Importe"
                     FROM caja_movimiento m JOIN caja_turno t ON t.id=m.turno JOIN caja_linea l ON l.movimiento=m.id
-                    WHERE t.fecha_operativa BETWEEN ? AND ? GROUP BY m.tipo,m.fuente,l.medio
+                    WHERE m.anulada_version IS NULL AND t.fecha_operativa BETWEEN ? AND ? GROUP BY m.tipo,m.fuente,l.medio
                     UNION ALL
                     SELECT 'FLUJO NETO',m.fuente,l.medio,sum(CASE WHEN m.tipo IN ('COBRO','OTRO_INGRESO') THEN l.importe ELSE -l.importe END)
                     FROM caja_movimiento m JOIN caja_turno t ON t.id=m.turno JOIN caja_linea l ON l.movimiento=m.id
-                    WHERE t.fecha_operativa BETWEEN ? AND ? GROUP BY m.fuente,l.medio ORDER BY 1,2,3
+                    WHERE m.anulada_version IS NULL AND t.fecha_operativa BETWEEN ? AND ? GROUP BY m.fuente,l.medio ORDER BY 1,2,3
                     """,inicio,fin,inicio,fin);
                 consulta(c,libro,"Cuadres", """
                     WITH corte AS (SELECT ?::timestamptz AS hasta)
@@ -106,13 +106,14 @@ public final class ReporteService {
                     SELECT t.fecha_operativa AS "Fecha operativa",m.fecha AS "Fecha real",m.referencia AS "Referencia",o.tipo AS "Documento",o.numero AS "Número",l.medio AS "Medio",l.importe AS "Importe"
                     FROM caja_movimiento m JOIN caja_turno t ON t.id=m.turno JOIN caja_linea l ON l.movimiento=m.id
                     LEFT JOIN venta_solicitud s ON s.id=m.id LEFT JOIN venta_operacion o ON o.id=s.operacion
-                    WHERE t.fecha_operativa BETWEEN ? AND ? AND m.tipo='COBRO' ORDER BY t.fecha_operativa,m.fecha,m.id,l.medio
+                    WHERE m.anulada_version IS NULL AND t.fecha_operativa BETWEEN ? AND ? AND m.tipo='COBRO' ORDER BY t.fecha_operativa,m.fecha,m.id,l.medio
                     """,inicio,fin);
                 consulta(c,libro,"Egresos", """
                     SELECT t.fecha_operativa AS "Fecha operativa",m.fecha AS "Fecha real",m.tipo AS "Tipo",m.fuente AS "Fuente",m.referencia AS "Referencia",l.medio AS "Medio",l.importe AS "Importe"
                     FROM caja_movimiento m JOIN caja_turno t ON t.id=m.turno JOIN caja_linea l ON l.movimiento=m.id
-                    WHERE t.fecha_operativa BETWEEN ? AND ? AND m.tipo IN ('COMPRA','GASTO','DEVOLUCION','RETIRO') ORDER BY t.fecha_operativa,m.fecha,m.id,l.medio
+                    WHERE m.anulada_version IS NULL AND t.fecha_operativa BETWEEN ? AND ? AND m.tipo IN ('COMPRA','GASTO','DEVOLUCION','RETIRO') ORDER BY t.fecha_operativa,m.fecha,m.id,l.medio
                     """,inicio,fin);
+                consulta(c,libro,"Correcciones de caja","SELECT t.fecha_operativa,m.tipo,m.referencia,m.motivo_anulacion,l.medio,l.importe FROM caja_movimiento m JOIN caja_turno t ON t.id=m.turno JOIN caja_linea l ON l.movimiento=m.id WHERE m.anulada_version IS NOT NULL AND t.fecha_operativa BETWEEN ? AND ?",inicio,fin);
                 consulta(c,libro,"Stock", """
                     SELECT fecha AS "Fecha",sku AS "SKU",almacen AS "Almacén",tipo AS "Tipo",cantidad_solicitada AS "Solicitado",cambio_fisico AS "Cambio físico",fisico_posterior AS "Físico posterior",reservado_posterior AS "Reservado posterior",referencia AS "Referencia",motivo AS "Motivo"
                     FROM stock_movimiento WHERE fecha>=? AND fecha<? ORDER BY fecha,secuencia

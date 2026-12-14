@@ -1,5 +1,7 @@
 # Cuadre y Stock
 
+> **Candidata 1.0.1 (PR 5):** el procedimiento propuesto para actualizar y volver a la versión anterior está en [Actualizar sin perder movimientos](docs/ACTUALIZAR.md). Consulta los [cambios, instalación y límites](docs/CAMBIOS-101.md).
+
 > Versión 1.0.0 preparada para su primera prueba en el equipo del negocio. La aceptación de los recorridos y la recuperación en ese equipo siguen pendientes.
 
 **Una aplicación de escritorio para organizar el inventario y el cuadre de caja de una tienda.**
@@ -32,7 +34,7 @@ La aplicación permite registrar una venta aunque el stock figure en cero, sin g
 
 La versión incluye una herramienta opcional para preparar PostgreSQL. La instalación interactiva en un equipo limpio y la recuperación completa con una cuenta limitada aún deben probarse. Encontrarás el procedimiento y sus límites en [preparación de PostgreSQL](docs/ISSUE-1-MEJORAS.md#preparar-postgresql-en-windows).
 
-Si vas a actualizar una base existente, crea primero una copia y comprueba su restauración en una base distinta y vacía. Las versiones anteriores no deben conectarse a un esquema actualizado. Los respaldos son manuales; las copias y los reportes contienen información del negocio y la aplicación no los cifra.
+Para preparar la actualización desde una beta o la versión 1.0, conserva cada versión en su propia carpeta y sigue el [procedimiento de actualización y reversión](docs/ACTUALIZAR.md). Cierra los turnos, detén las escrituras y ensaya con una copia restaurada en otra base vacía del mismo servidor antes de decidir el cambio. El Excel de inventario es solo de consulta; para recuperar datos se necesita el respaldo manual de PostgreSQL. Las copias y los reportes contienen información del negocio y la aplicación no los cifra.
 
 ## Estado de la versión
 
@@ -49,7 +51,7 @@ Antes de considerar el uso real falta:
 - Definir gastos con documento, consulta comercial general paginada y cómo corregir compras confirmadas sin perder el historial.
 - Medir el comportamiento con el volumen real y preparar, en una etapa posterior, usuarios, sedes y conexiones seguras.
 
-Las imágenes de artículos siguen pendientes. El detalle de las mejoras está en [beta 0.1.6](docs/BETA-0.1.6.md) y [mejoras del issue 1](docs/ISSUE-1-MEJORAS.md); el seguimiento completo está en el [plan actual](docs/PLAN-ACTUAL.md) y las [condiciones de aceptación](docs/BETA-ACEPTACION.md).
+La candidata admite fotos de artículos. El detalle de las mejoras está en [beta 0.1.6](docs/BETA-0.1.6.md) y [mejoras del issue 1](docs/ISSUE-1-MEJORAS.md); el seguimiento completo está en el [plan actual](docs/PLAN-ACTUAL.md) y las [condiciones de aceptación](docs/BETA-ACEPTACION.md).
 
 ## Desarrollo
 
@@ -69,6 +71,7 @@ El empaquetador también admite `-InstaladorPostgres` para incluir un instalador
 
 - [Reportes y pago de sueldos](docs/REPORTES-Y-SUELDOS.md)
 - [Preparación de PostgreSQL y cuenta limitada](docs/PREPARACION-POSTGRESQL.md)
+- [Actualizar sin perder movimientos](docs/ACTUALIZAR.md)
 - [Copias manuales y recuperación](docs/RESPALDOS.md)
 - [Catálogo](docs/CATALOGO.md) · [Stock](docs/STOCK-CONSULTAS.md) · [Compras](docs/COMPRAS.md) · [Devoluciones y cambios](docs/DEVOLUCIONES-Y-CAMBIOS.md)
 - [Clases y responsabilidades](docs/CLASES.md) · [Pruebas y seguridad](README-PRUEBAS-SEGURIDAD.md)

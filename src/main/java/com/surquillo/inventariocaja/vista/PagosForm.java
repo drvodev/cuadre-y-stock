@@ -11,9 +11,19 @@ public class PagosForm extends GridPane {
     private final TextField recibido=Ui.campo("Vacío = pago efectivo");
     private final Label etiquetaRecibido=new Label("Efectivo recibido");
     public PagosForm() { this(true); }
-    public PagosForm(boolean incluirRecibido) {
+    public PagosForm(boolean incluirRecibido) { this(incluirRecibido,false); }
+    public PagosForm(boolean incluirRecibido,boolean agrupar) {
         setHgap(10); setVgap(8); int fila=0;
-        for(var medio:MedioPago.values()) { var t=Ui.campo("0,00"); campos.put(medio,t); addRow(fila++,new Label(medio.name()),t); }
+        for(var medio:MedioPago.values()) {
+            if(agrupar && (medio==MedioPago.DEPOSITO || medio==MedioPago.PLIN))continue;
+            String nombre=agrupar?switch(medio){
+                case TRANSFERENCIA -> "Transferencia / Depósito";
+                case YAPE -> "Yape / Plin";
+                case VISA -> "Visa";
+                default -> "Efectivo";
+            }:medio.name();
+            var t=Ui.campo("0,00"); campos.put(medio,t); addRow(fila++,new Label(nombre),t);
+        }
         if (incluirRecibido) addRow(fila,etiquetaRecibido,recibido);
     }
     public Map<MedioPago,BigDecimal> valores() {

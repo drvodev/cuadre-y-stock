@@ -70,7 +70,7 @@ public final class CorreccionesView {
         });
         devoluciones.getColumns().addAll(List.of(columnaCantidad,columnaReingreso));devoluciones.setPrefHeight(220);
         nuevos.getColumns().add(Ui.columna("Reemplazo",ItemOperacion::descripcion,360));
-        nuevos.getColumns().add(Ui.columna("Cantidad",i->i.cantidad()+" "+i.unidad(),170));
+        nuevos.getColumns().add(Ui.columna("Cantidad",i->i.cantidad().toPlainString()+" "+i.unidad(),170));
         nuevos.getColumns().add(Ui.columna("Precio",ItemOperacion::precio,130));
         nuevos.getColumns().add(Ui.columna("Total",ItemOperacion::total,130));nuevos.setPrefHeight(170);
         almacen.setText("Surquillo");unidad.setText("unidad");cantidadNueva.setText("1");
